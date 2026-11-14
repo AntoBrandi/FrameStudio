@@ -1094,6 +1094,10 @@
             "title": "Name",
             "type": "string"
           },
+          "optional_key": {
+            "title": "Optional Key",
+            "type": "boolean"
+          },
           "provider": {
             "title": "Provider",
             "type": "string"
@@ -1159,6 +1163,7 @@
           "key_url",
           "hosts",
           "requires_key",
+          "optional_key",
           "test",
           "connected",
           "enabled",
@@ -3644,6 +3649,126 @@
         "title": "IngestItem",
         "type": "object"
       },
+      "InstallOut": {
+        "properties": {
+          "bytes_done": {
+            "title": "Bytes Done",
+            "type": "integer"
+          },
+          "bytes_total": {
+            "title": "Bytes Total",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "installed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed At"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "downloading",
+              "paused",
+              "verifying",
+              "installed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "variant_id": {
+            "title": "Variant Id",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "model_id",
+          "variant_id",
+          "status",
+          "bytes_total",
+          "bytes_done",
+          "error_code",
+          "error_message",
+          "job_id",
+          "installed_at",
+          "verified_at"
+        ],
+        "title": "InstallOut",
+        "type": "object"
+      },
+      "InstallRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_license": {
+            "default": false,
+            "title": "Accept License",
+            "type": "boolean"
+          }
+        },
+        "title": "InstallRequest",
+        "type": "object"
+      },
       "JobOut": {
         "properties": {
           "attempts": {
@@ -3701,7 +3826,8 @@
             "enum": [
               "gpu",
               "network",
-              "cpu"
+              "cpu",
+              "download"
             ],
             "title": "Lane",
             "type": "string"
@@ -3979,6 +4105,75 @@
           "effective"
         ],
         "title": "LLMTaskOut",
+        "type": "object"
+      },
+      "LibraryModel": {
+        "properties": {
+          "installs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InstallOut"
+            },
+            "title": "Installs",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "tool",
+              "llm",
+              "test"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "$ref": "#/components/schemas/License"
+          },
+          "license_accepted": {
+            "title": "License Accepted",
+            "type": "boolean"
+          },
+          "license_id": {
+            "title": "License Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "use": {
+            "title": "Use",
+            "type": "string"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/VariantFit"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantFit"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_id",
+          "name",
+          "kind",
+          "use",
+          "license_id",
+          "license",
+          "variant",
+          "variants",
+          "installs",
+          "license_accepted"
+        ],
+        "title": "LibraryModel",
         "type": "object"
       },
       "LibrarySummary": {
@@ -4393,7 +4588,8 @@
               "image",
               "video",
               "tool",
-              "llm"
+              "llm",
+              "test"
             ],
             "title": "Kind",
             "type": "string"
@@ -11667,7 +11863,7 @@
     },
     "/api/local-models": {
       "get": {
-        "description": "Every local model, its variants rated for this machine.",
+        "description": "Every local model: its variants rated for this machine, its installs,\nand whether its license is accepted.",
         "operationId": "local_models",
         "responses": {
           "200": {
@@ -11675,7 +11871,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ModelChoice"
+                    "$ref": "#/components/schemas/LibraryModel"
                   },
                   "title": "Response Local Models",
                   "type": "array"
@@ -11686,6 +11882,290 @@
           }
         },
         "summary": "Local Models",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/local-models/installs": {
+      "get": {
+        "operationId": "model_installs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstallOut"
+                  },
+                  "title": "Response Model Installs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Model Installs",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/local-models/installs/{install_id}": {
+      "delete": {
+        "description": "Remove a variant; files another variant uses stay.",
+        "operationId": "remove_install",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "install_id",
+            "required": true,
+            "schema": {
+              "title": "Install Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Install",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/local-models/installs/{install_id}/pause": {
+      "post": {
+        "operationId": "pause_install",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "install_id",
+            "required": true,
+            "schema": {
+              "title": "Install Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Install",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/local-models/installs/{install_id}/resume": {
+      "post": {
+        "description": "Continue from the finished byte ranges.",
+        "operationId": "resume_install",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "install_id",
+            "required": true,
+            "schema": {
+              "title": "Install Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "507": {
+            "description": "Insufficient Storage"
+          }
+        },
+        "summary": "Resume Install",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/local-models/installs/{install_id}/verify": {
+      "post": {
+        "description": "Check every file against its SHA-256 again.",
+        "operationId": "verify_install",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "install_id",
+            "required": true,
+            "schema": {
+              "title": "Install Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Install",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/local-models/{model_id}/variants/{variant_id}/install": {
+      "post": {
+        "description": "Download a variant (from Hugging Face, through the outbound policy):\nqueued on the download lane after the license and disk checks.",
+        "operationId": "install_model",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant_id",
+            "required": true,
+            "schema": {
+              "title": "Variant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "License or connection"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "507": {
+            "description": "Disk"
+          }
+        },
+        "summary": "Install Model",
         "tags": [
           "setup"
         ]

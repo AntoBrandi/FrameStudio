@@ -24,6 +24,12 @@ class DataPaths:
         return self.root / "secrets.enc"
 
     @property
+    def models(self) -> Path:
+        """Local model files (M3.4), in ComfyUI's folder layout
+        (``diffusion_models/``, ``text_encoders/``, ``vae/`` …)."""
+        return self.root / "models"
+
+    @property
     def user_catalog(self) -> Path:
         """Catalog entries the user added, e.g. imported from fal.ai (M2.10)."""
         return self.root / "catalog"

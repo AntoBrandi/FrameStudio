@@ -34,6 +34,8 @@ class ProviderInfo:
     hosts: frozenset[str]
     key_url: str | None = None
     requires_key: bool = True
+    #: Works without a key; one can be added (a Hugging Face token for gated models).
+    optional_key: bool = False
     #: A built-in test double (no network, no key).
     test: bool = False
     validator: Validator | None = field(default=None, repr=False)
@@ -114,6 +116,15 @@ async def _byteplus(client: httpx2.AsyncClient, key: str) -> Validation:
     )
 
 
+async def _huggingface(client: httpx2.AsyncClient, key: str) -> Validation:
+    return await check_with(
+        client,
+        "Hugging Face",
+        "https://huggingface.co/api/whoami-v2",
+        {"Authorization": f"Bearer {key}"},
+    )
+
+
 async def _fal(client: httpx2.AsyncClient, key: str) -> Validation:
     # Reading a price needs a valid key and costs nothing.
     return await check_with(
@@ -169,6 +180,18 @@ PROVIDERS: dict[str, ProviderInfo] = {
             frozenset({"queue.fal.run", "api.fal.ai", "*.fal.media"}),
             "https://fal.ai/dashboard/keys",
             validator=_fal,
+        ),
+        ProviderInfo(
+            "huggingface",
+            "Hugging Face",
+            "Downloads of local models, only when you start one. A token is needed only for "
+            "gated models; it is sent to huggingface.co itself, never to its download hosts.",
+            # The Hub, and the hosts it redirects downloads to (LFS and Xet storage).
+            frozenset({"huggingface.co", "*.huggingface.co", "hf.co", "*.hf.co"}),
+            "https://huggingface.co/settings/tokens",
+            requires_key=False,
+            optional_key=True,
+            validator=_huggingface,
         ),
         ProviderInfo(
             "mock-cloud",

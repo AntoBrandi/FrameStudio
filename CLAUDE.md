@@ -192,6 +192,21 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   `preflight.py`. Routes `/api/setup/preflight`, `/api/setup/recommendations[?tier=]`,
   `/api/local-models`; UI `features/hardware/Recommendations.tsx` in Settings › Machine. The rule
   test checks every curated variant fits or offloads on its tier's floor machine.
+- Model library (M3.4): `local_models/library.py` (`ModelLibrary` = `services.model_library`:
+  installs per variant in `model_installs`, complete files in `model_files` (shared files once,
+  deleted when no other install uses them), `license_acceptances`; `DownloadJob` on the new
+  `download` lane (limit 1) and `VerifyJob` on `cpu`; pause = cancel the job, resume = retry or a
+  new job, a restart leaves it paused; disk guard; files under `<data>/models/<folder>/<name>`,
+  `local_names` resolves name clashes), `download.py` (segmented ranges with a `.part.done`
+  record, per-range retries, SHA-256 in a thread, the token only to huggingface.co/hf.co;
+  adapted from VoiceStudio), `fake_hf.py` (`FakeHuggingFace`: resolve → 302 → storage with
+  ranges; `drops`, `busy`, `corrupt`, `delay`; requests recorded) and `test_catalog.yaml` (tiny
+  test models, only with `FRAMESTUDIO_FAKE_PROVIDERS=1`; `FRAMESTUDIO_FAKE_HF_DELAY` slows them).
+  Hugging Face is a connection with an optional token (`optional_key`); starting a download calls
+  `connections.allow_download`, which creates it switched on but never overrides "off". Routes
+  `/api/local-models[/installs]`, `…/{model}/variants/{variant}/install`,
+  `…/installs/{id}/pause|resume|verify`, DELETE `…/installs/{id}`; event `model_install.updated`.
+  UI: `features/local-models/ModelLibrary.tsx` (Settings › Models).
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

@@ -79,7 +79,9 @@ function KeyForm({
     <form className="flex flex-col gap-2" onSubmit={(e) => void submit(e)} aria-label={t("connections.addKey")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <label htmlFor={inputId} className="text-sm font-medium">
-          {t("connections.keyLabel", { name: connection.name })}
+          {connection.optional_key
+            ? t("connections.tokenLabel", { name: connection.name })
+            : t("connections.keyLabel", { name: connection.name })}
         </label>
         {connection.key_url ? (
           <a
@@ -227,7 +229,9 @@ function ConnectionCard({ connection, onChanged }: { connection: Connection; onC
         new Date(connection.validated_at),
       )
     : null;
-  const showKeyForm = connection.requires_key && (!connection.connected || replacing);
+  // A provider that works without a key (Hugging Face) takes an optional token.
+  const hasKey = connection.requires_key ? connection.connected : Boolean(connection.key_hint);
+  const showKeyForm = connection.requires_key ? !connection.connected || replacing : replacing;
 
   return (
     <article
@@ -266,7 +270,7 @@ function ConnectionCard({ connection, onChanged }: { connection: Connection; onC
           : t("connections.noHosts")}
       </p>
 
-      {connection.connected && connection.requires_key ? (
+      {hasKey ? (
         <div className="flex flex-col gap-1 text-sm">
           <p>
             {t("connections.keyStored", {
@@ -294,7 +298,7 @@ function ConnectionCard({ connection, onChanged }: { connection: Connection; onC
         />
       ) : null}
 
-      {connection.connected || !connection.requires_key ? (
+      {(connection.connected || !connection.requires_key) && !connection.optional_key ? (
         <CapField connection={connection} onSaved={onChanged} />
       ) : null}
       {connection.provider === "fal" && connection.connected && connection.enabled ? <FalModels /> : null}
@@ -326,7 +330,13 @@ function ConnectionCard({ connection, onChanged }: { connection: Connection; onC
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        {connection.connected && connection.requires_key && !replacing ? (
+        {connection.optional_key && !hasKey && !replacing ? (
+          <Button size="sm" variant="outline" onClick={() => setReplacing(true)} data-testid="add-token">
+            <KeyRound />
+            {t("connections.addToken")}
+          </Button>
+        ) : null}
+        {hasKey && !replacing ? (
           <>
             <Button
               size="sm"
@@ -347,7 +357,7 @@ function ConnectionCard({ connection, onChanged }: { connection: Connection; onC
         {connection.connected && !connection.test && !confirming ? (
           <Button size="sm" variant="danger" onClick={() => setConfirming(true)} data-testid="remove-connection">
             <Trash2 />
-            {connection.requires_key ? t("connections.removeKey") : t("connections.remove")}
+            {connection.requires_key || hasKey ? t("connections.removeKey") : t("connections.remove")}
           </Button>
         ) : null}
       </div>

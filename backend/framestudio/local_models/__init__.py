@@ -23,7 +23,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from framestudio.hardware import TIERS, Accelerator, Tier
 
 Engine = Literal["comfyui", "sdcpp", "llamacpp"]
-Kind = Literal["image", "video", "tool", "llm"]
+#: "test": the tiny models of test_catalog.yaml (offline demo and tests only).
+Kind = Literal["image", "video", "tool", "llm", "test"]
 Cover = Literal["stills", "edits", "video", "tools", "director"]
 
 #: Which accelerators each engine drives (``cpu`` is the slow path).
@@ -178,8 +179,16 @@ HERE = Path(__file__).parent
 
 
 @cache
-def local_catalog() -> LocalCatalog:
-    """The built-in local catalog (``catalog.yaml`` with ``files.yaml``)."""
+def local_catalog(test: bool = False) -> LocalCatalog:
+    """The built-in local catalog (``catalog.yaml`` with ``files.yaml``); with
+    ``test``, also the tiny test models the fake Hugging Face serves."""
     data = yaml.safe_load((HERE / "catalog.yaml").read_text(encoding="utf-8"))
     files = yaml.safe_load((HERE / "files.yaml").read_text(encoding="utf-8"))["files"]
+    if test:
+        from framestudio.local_models.fake_hf import test_catalog_files
+
+        extra = yaml.safe_load((HERE / "test_catalog.yaml").read_text(encoding="utf-8"))
+        data["licenses"] = {**data["licenses"], **extra["licenses"]}
+        data["models"] = {**data["models"], **extra["models"]}
+        files = {**files, **test_catalog_files()}
     return LocalCatalog.model_validate({**data, "files": files})

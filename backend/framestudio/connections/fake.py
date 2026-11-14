@@ -37,8 +37,16 @@ def _handle(request: httpx2.Request) -> httpx2.Response:
     return httpx2.Response(401, json={"error": {"message": "Incorrect API key provided"}})
 
 
-def fake_provider_transport() -> httpx2.MockTransport:
-    return httpx2.MockTransport(_handle)
+def fake_provider_transport(hf: Any = None) -> httpx2.MockTransport:
+    """Every provider's fake; ``hf`` (a ``local_models.fake_hf.FakeHuggingFace``)
+    answers Hugging Face downloads."""
+
+    async def handle(request: httpx2.Request) -> httpx2.Response:
+        if hf is not None and hf.handles(request.url.host):
+            return await hf(request)
+        return _handle(request)
+
+    return httpx2.MockTransport(handle)
 
 
 #: fal's platform API in the offline demo: two models with OpenAPI input

@@ -49,6 +49,10 @@ from framestudio.library.assets import backfill_derived
 from framestudio.library.describe import DescribeJob
 from framestudio.llm.base import LLMProvider
 from framestudio.llm.registry import LLMRegistry
+from framestudio.local_models import LocalCatalog
+from framestudio.local_models import local_catalog as load_local_catalog
+from framestudio.local_models.fake_hf import FakeHuggingFace
+from framestudio.local_models.library import DownloadJob, ModelLibrary, VerifyJob
 from framestudio.media.store import MediaStore
 from framestudio.net import OutboundPolicy
 from framestudio.paths import DataPaths
@@ -126,6 +130,7 @@ def create_app(
     providers: dict[str, GenerationProvider] | None = None,
     llms: dict[str, LLMProvider] | None = None,
     catalog: Catalog | None = None,
+    local_catalog: LocalCatalog | None = None,
     extra_kinds: Iterable[JobKind] = (),
     lane_limits: dict[str, int] | None = None,
     http_transport: httpx2.AsyncBaseTransport | None = None,
@@ -167,11 +172,15 @@ def create_app(
     )
     services.catalog = catalog if catalog is not None else load_catalog(user_dir=paths.user_catalog)
     services.hardware = HardwareService(paths.root, settings, config.fake_hw)
+    # The offline demo and tests add tiny test models that the fake Hub serves.
+    services.local_catalog = local_catalog or load_local_catalog(test=config.fake_providers)
     services.vault = open_vault(paths.key_file, config.secrets)
     services.usage = UsageLedger(services)
     services.connections = Connections(services)
     if http_transport is None and config.fake_providers:
-        http_transport = fake_provider_transport()
+        http_transport = fake_provider_transport(
+            FakeHuggingFace.for_catalog(services.local_catalog, delay=config.fake_hf_delay)
+        )
     services.outbound = OutboundPolicy(
         host_allowlist(), services.connections.is_enabled, http_transport
     )
@@ -185,9 +194,12 @@ def create_app(
         GenerateHostedJob(services.providers),
         DescribeJob(),
         GradeJob(),
+        DownloadJob(),
+        VerifyJob(),
         *extra_kinds,
     ]
     services.jobs = JobQueue(services, kinds, lane_limits)
+    services.model_library = ModelLibrary(services, services.local_catalog)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:

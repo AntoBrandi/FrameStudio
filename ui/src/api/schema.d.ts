@@ -1279,11 +1279,127 @@ export interface paths {
     };
     /**
      * Local Models
-     * @description Every local model, its variants rated for this machine.
+     * @description Every local model: its variants rated for this machine, its installs,
+     *     and whether its license is accepted.
      */
     get: operations["local_models"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/local-models/installs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Model Installs */
+    get: operations["model_installs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/local-models/installs/{install_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove Install
+     * @description Remove a variant; files another variant uses stay.
+     */
+    delete: operations["remove_install"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/local-models/installs/{install_id}/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause Install */
+    post: operations["pause_install"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/local-models/installs/{install_id}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resume Install
+     * @description Continue from the finished byte ranges.
+     */
+    post: operations["resume_install"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/local-models/installs/{install_id}/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Verify Install
+     * @description Check every file against its SHA-256 again.
+     */
+    post: operations["verify_install"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/local-models/{model_id}/variants/{variant_id}/install": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Install Model
+     * @description Download a variant (from Hugging Face, through the outbound policy):
+     *     queued on the download lane after the license and disk checks.
+     */
+    post: operations["install_model"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2061,6 +2177,8 @@ export interface components {
       monthly_cap_usd: number | null;
       /** Name */
       name: string;
+      /** Optional Key */
+      optional_key: boolean;
       /** Provider */
       provider: string;
       /** Requires Key */
@@ -2901,6 +3019,42 @@ export interface components {
       /** Name */
       name: string;
     };
+    /** InstallOut */
+    InstallOut: {
+      /** Bytes Done */
+      bytes_done: number;
+      /** Bytes Total */
+      bytes_total: number;
+      /** Error Code */
+      error_code: string | null;
+      /** Error Message */
+      error_message: string | null;
+      /** Id */
+      id: string;
+      /** Installed At */
+      installed_at: string | null;
+      /** Job Id */
+      job_id: string | null;
+      /** Model Id */
+      model_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "queued" | "downloading" | "paused" | "verifying" | "installed" | "failed";
+      /** Variant Id */
+      variant_id: string;
+      /** Verified At */
+      verified_at: string | null;
+    };
+    /** InstallRequest */
+    InstallRequest: {
+      /**
+       * Accept License
+       * @default false
+       */
+      accept_license?: boolean;
+    };
     /** JobOut */
     JobOut: {
       /** Attempts */
@@ -2924,7 +3078,7 @@ export interface components {
        * Lane
        * @enum {string}
        */
-      lane: "gpu" | "network" | "cpu";
+      lane: "gpu" | "network" | "cpu" | "download";
       /** Message */
       message: string | null;
       /** Progress */
@@ -3001,6 +3155,32 @@ export interface components {
        * @enum {string}
        */
       task: "default" | "prompt_help" | "captions" | "director";
+    };
+    /** LibraryModel */
+    LibraryModel: {
+      /** Installs */
+      installs: {
+        [key: string]: components["schemas"]["InstallOut"];
+      };
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "image" | "video" | "tool" | "llm" | "test";
+      license: components["schemas"]["License"];
+      /** License Accepted */
+      license_accepted: boolean;
+      /** License Id */
+      license_id: string;
+      /** Model Id */
+      model_id: string;
+      /** Name */
+      name: string;
+      /** Use */
+      use: string;
+      variant: components["schemas"]["VariantFit"];
+      /** Variants */
+      variants: components["schemas"]["VariantFit"][];
     };
     /** LibrarySummary */
     LibrarySummary: {
@@ -3151,7 +3331,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "image" | "video" | "tool" | "llm";
+      kind: "image" | "video" | "tool" | "llm" | "test";
       license: components["schemas"]["License"];
       /** License Id */
       license_id: string;
@@ -7046,8 +7226,263 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["ModelChoice"][];
+          "application/json": components["schemas"]["LibraryModel"][];
         };
+      };
+    };
+  };
+  model_installs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallOut"][];
+        };
+      };
+    };
+  };
+  remove_install: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        install_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  pause_install: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        install_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallOut"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resume_install: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        install_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallOut"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Insufficient Storage */
+      507: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  verify_install: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        install_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallOut"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  install_model: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+        variant_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstallRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallOut"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description License or connection */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Disk */
+      507: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

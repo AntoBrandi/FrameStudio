@@ -1,0 +1,55 @@
+# Test models (decision D8): tiny files that only the fake Hugging Face of
+# fake_hf.py serves, added to the local catalog in the offline demo and in
+# tests (FRAMESTUDIO_FAKE_PROVIDERS=1), so downloads can be tried end to end.
+# Their files and checksums come from fake_hf.test_catalog_files().
+
+licenses:
+  test-accept:
+    name: Test license
+    commercial: conditional
+    accept: true
+    notes: A stand-in for licenses that must be accepted before downloading.
+    url: https://github.com/AntoBrandi/FrameStudio
+
+models:
+  test-tiny:
+    name: Test model (tiny)
+    kind: test
+    use: Tries downloads without the network
+    license: apache-2.0
+    source: https://github.com/AntoBrandi/FrameStudio
+    variants:
+      small:
+        label: Small
+        files: [test-tiny-small, test-tiny-encoder]
+        vram_gb: 1
+        vram_min_gb: 0
+        ram_gb: 1
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"
+      large:
+        label: Large
+        files: [test-tiny-large, test-tiny-encoder]
+        vram_gb: 1
+        vram_min_gb: 0
+        ram_gb: 1
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"
+  test-gated:
+    name: Test model (gated)
+    kind: test
+    use: Needs a token and a license
+    license: test-accept
+    source: https://github.com/AntoBrandi/FrameStudio
+    variants:
+      default:
+        label: Standard
+        files: [test-gated-weights]
+        vram_gb: 1
+        vram_min_gb: 0
+        ram_gb: 1
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"

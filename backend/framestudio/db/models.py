@@ -7,7 +7,19 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from framestudio.db.base import Base, UTCDateTime, utcnow
@@ -375,3 +387,53 @@ class Shot(Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class ModelInstall(Base):
+    """A local model variant being downloaded or installed (M3.4)."""
+
+    __tablename__ = "model_installs"
+    __table_args__ = (UniqueConstraint("model_id", "variant_id"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    model_id: Mapped[str] = mapped_column(String(80))
+    variant_id: Mapped[str] = mapped_column(String(80))
+    #: queued | downloading | paused | installed | failed
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    bytes_total: Mapped[int] = mapped_column(BigInteger, default=0)
+    bytes_done: Mapped[int] = mapped_column(BigInteger, default=0)
+    error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    job_id: Mapped[str | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+    installed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    #: When its files were last checked against their SHA-256.
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class ModelFileRow(Base):
+    """A model file on disk, complete and checked (M3.4). Files are shared
+    between variants (a text encoder, a VAE); one is deleted only when no
+    installed variant uses it any more."""
+
+    __tablename__ = "model_files"
+
+    #: The file's id in the local catalog (files.yaml).
+    file_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    #: Relative to the models folder.
+    rel_path: Mapped[str] = mapped_column(String(400))
+    bytes: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class LicenseAcceptance(Base):
+    """A license the user accepted before a download (M3.4)."""
+
+    __tablename__ = "license_acceptances"
+
+    license_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    accepted_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

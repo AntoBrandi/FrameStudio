@@ -231,7 +231,8 @@
     "usage": "Spending this month",
     "languageModels": "Language models",
     "cinema": "Cinema controls",
-    "machine": "Machine"
+    "machine": "Machine",
+    "models": "Models"
   },
   "library": {
     "allAssets": "All assets",
@@ -394,7 +395,9 @@
     "capInvalid": "Enter an amount in dollars, or leave it empty for no cap.",
     "capUsed": "Share of the monthly cap used",
     "spentNoCap": "{{spent}} spent this month.",
-    "spentOfCap": "{{spent}} of {{cap}} spent this month."
+    "spentOfCap": "{{spent}} of {{cap}} spent this month.",
+    "tokenLabel": "{{name}} access token (optional)",
+    "addToken": "Add a token"
   },
   "usage": {
     "none": "Nothing spent on hosted providers this month.",
@@ -958,5 +961,41 @@
       "byteplus": "BytePlus (Seedance)",
       "fal": "fal.ai"
     }
+  },
+  "models": {
+    "intro": "Local models download from Hugging Face only when you start one; partial downloads resume. Installed: {{size}}.",
+    "kinds": "Kinds",
+    "allKinds": "All",
+    "kindNames": {
+      "image": "Images",
+      "video": "Video",
+      "tool": "Tools",
+      "llm": "Language",
+      "test": "Test"
+    },
+    "commercialOnly": "Commercial use only",
+    "nonCommercial": "not for commercial use",
+    "curated": "Suggested here",
+    "curatedHint": "The variant suggested for this machine's tier",
+    "download": "Download",
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Retry",
+    "verify": "Verify",
+    "remove": "Remove {{name}}",
+    "installed": "Installed · checksums verified {{when}}",
+    "verifying": "Checking files…",
+    "statuses": {
+      "queued": "Queued",
+      "downloading": "Downloading",
+      "paused": "Paused",
+      "verifying": "Checking",
+      "installed": "Installed",
+      "failed": "Failed"
+    },
+    "licenseTitle": "Accept the {{name}} to download this model",
+    "readLicense": "Read the license",
+    "acceptAndDownload": "Accept and download",
+    "cancel": "Cancel"
   }
 }

@@ -63,6 +63,9 @@ class Config(BaseSettings):
     #: Report a simulated machine instead of reading the hardware (M3.1): a
     #: name from ``hardware/simulated.yaml`` or a profile JSON file.
     fake_hw: str | None = None
+    #: The fake Hugging Face's pause per 256 KiB (offline demo, E2E), so a
+    #: download is slow enough to pause.
+    fake_hf_delay: float = 0.02
 
     @field_validator("allowed_origins", "allowed_hosts", mode="before")
     @classmethod

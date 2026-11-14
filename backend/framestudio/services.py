@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from framestudio.jobs.queue import JobQueue
     from framestudio.llm.base import LLMProvider
     from framestudio.llm.registry import LLMRegistry
+    from framestudio.local_models import LocalCatalog
+    from framestudio.local_models.library import ModelLibrary
     from framestudio.media.store import MediaStore
     from framestudio.net import OutboundPolicy
     from framestudio.providers.base import GenerationProvider
@@ -45,6 +47,9 @@ class Services:
     outbound: OutboundPolicy = field(init=False)
     llm_registry: LLMRegistry = field(init=False)
     hardware: HardwareService = field(init=False)
+    #: Local models (M3.2) and the library that installs them (M3.4).
+    local_catalog: LocalCatalog = field(init=False)
+    model_library: ModelLibrary = field(init=False)
     providers: dict[str, GenerationProvider] = field(default_factory=dict)
     llms: dict[str, LLMProvider] = field(default_factory=dict)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))

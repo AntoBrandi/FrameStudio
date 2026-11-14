@@ -1,5 +1,8 @@
 import type { InvalidateQueryFilters, QueryClient, QueryKey } from "@tanstack/react-query";
-import type { AppSettings, GenerationOut, JobOut } from "./client";
+import { applyInstall, LOCAL_MODELS_KEY, type LibraryModel } from "@/features/local-models/ModelLibrary";
+import type { AppSettings, GenerationOut, JobOut, Schemas } from "./client";
+
+type InstallOut = Schemas["InstallOut"];
 
 /** Wire format of one Server-Sent Event's ``data`` field. */
 export interface EventEnvelope<T> {
@@ -152,6 +155,18 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
   });
 
   source.addEventListener("shot.updated", () => void refresh(queryClient, { queryKey: SHOTS_KEY }));
+
+  // Model downloads (M3.4): progress lands in the library list as it arrives.
+  source.addEventListener("model_install.updated", (event) => {
+    const install = parse<InstallOut>(event as MessageEvent<string>);
+    for (const query of queryClient.getQueryCache().findAll({ queryKey: LOCAL_MODELS_KEY })) {
+      // A fetch in flight may have read the list before this change: restart it.
+      const inFlight = query.state.fetchStatus === "fetching";
+      queryClient.setQueryData<LibraryModel[]>(query.queryKey, (list) => applyInstall(list, install));
+      if (inFlight) void refresh(queryClient, { queryKey: query.queryKey, exact: true });
+    }
+  });
+  source.addEventListener("model_install.removed", () => void refresh(queryClient, { queryKey: LOCAL_MODELS_KEY }));
 
   // Library changes (here or in another window) refresh lists, counts and summaries.
   const refreshLibrary = () => void refresh(queryClient, libraryFilter);

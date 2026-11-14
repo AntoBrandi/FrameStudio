@@ -102,6 +102,8 @@ describe("recommendations", () => {
 
   it("rounds sizes for people", () => {
     expect(gigabytes(670_000_000)).toBe("0.7 GB");
+    expect(gigabytes(41_943_040)).toBe("42 MB");
+    expect(gigabytes(0)).toBe("0 MB");
     expect(gigabytes(49_400_000_000)).toBe("49 GB");
   });
 });

@@ -38,6 +38,8 @@ class ConnectionOut(BaseModel):
     #: The only hosts FrameStudio contacts for this provider.
     hosts: list[str]
     requires_key: bool
+    #: Works without a key, and takes one (a Hugging Face token for gated models).
+    optional_key: bool
     test: bool
     connected: bool
     enabled: bool
@@ -62,6 +64,10 @@ class ConnectionUpdate(BaseModel):
 
 class UnknownProviderError(LookupError):
     pass
+
+
+class ConnectionOffError(RuntimeError):
+    """The user turned this provider off; nothing may be sent to it."""
 
 
 class KeyRefusedError(ValueError):
@@ -117,6 +123,7 @@ class Connections:
             key_url=info.key_url,
             hosts=sorted(info.hosts),
             requires_key=info.requires_key,
+            optional_key=info.optional_key,
             test=info.test,
             connected=connected,
             enabled=bool(row and row.enabled and connected),
@@ -158,7 +165,7 @@ class Connections:
             validation: Validation | None = None
             key = body.api_key.get_secret_value().strip() if body.api_key is not None else None
             if key is not None:
-                if not info.requires_key:
+                if not info.requires_key and not info.optional_key:
                     raise KeyRefusedError(f"{info.name} does not use a key.")
                 if not key or len(key) > MAX_KEY_LENGTH or any(c.isspace() for c in key):
                     raise KeyRefusedError(
@@ -210,6 +217,33 @@ class Connections:
             if "monthly_cap_usd" in changes:
                 row.monthly_cap_usd = body.monthly_cap_usd
 
+    def allow_download(self, provider: str) -> None:
+        """Starting a download is consent to that provider's calls (plan
+        decision D7): a provider that needs no key gets its connection,
+        switched on, the first time. One the user switched off stays off."""
+        info = _info(provider)
+        if info.requires_key:
+            raise ValueError(f"{info.name} needs a key; connect it in Settings › Connections.")
+        with self._services.db.session() as session:
+            row = session.get(Connection, provider)
+            if row is not None:
+                if not row.enabled:
+                    raise ConnectionOffError(
+                        f"{info.name} is turned off in Settings › Connections; turn it on "
+                        "to download."
+                    )
+                return
+            session.add(
+                Connection(
+                    provider=info.id,
+                    enabled=True,
+                    status="ok",
+                    status_message=f"{info.name} needs no key.",
+                    validated_at=utcnow(),
+                )
+            )
+        self._changed()
+
     async def check(self, provider: str) -> ConnectionOut:
         """Check the stored key with the provider again."""
         info = _info(provider)
@@ -218,6 +252,10 @@ class Connections:
             if info.requires_key and key is None:
                 await asyncio.to_thread(
                     self._set_status, provider, "missing", "No key is stored. Add it again."
+                )
+            elif key is None or info.validator is None:
+                await asyncio.to_thread(
+                    self._set_status, provider, "ok", f"{info.name} needs no key."
                 )
             else:
                 validation = await self._validate(info, key or "")

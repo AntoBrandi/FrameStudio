@@ -11,7 +11,9 @@ if TYPE_CHECKING:
     from framestudio.services import Services
 
 #: gpu: one at a time; network: hosted calls in parallel; cpu: local tools (ffmpeg).
-Lane = Literal["gpu", "network", "cpu"]
+#: gpu: local generation; network: hosted calls; cpu: local tools (ffmpeg);
+#: download: model downloads (M3.4), one at a time.
+Lane = Literal["gpu", "network", "cpu", "download"]
 JobState = Literal[
     "queued", "submitting", "running", "succeeded", "failed", "cancelled", "interrupted"
 ]

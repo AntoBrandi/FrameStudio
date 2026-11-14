@@ -11,6 +11,7 @@ import { useAuthStore } from "@/features/auth/store";
 import { ConnectionsSection, UsageSection } from "@/features/connections/ConnectionsSection";
 import { AdherenceSection } from "@/features/cinema/AdherenceSection";
 import { MachineSection } from "@/features/hardware/MachineSection";
+import { ModelLibrary } from "@/features/local-models/ModelLibrary";
 import { LanguageModelsSection } from "@/features/llm/LanguageModelsSection";
 import { StorageSection } from "@/features/library/StorageSection";
 import { LANGUAGES } from "@/i18n";
@@ -105,6 +106,9 @@ export function SettingsPage() {
       </Section>
       <Section title={t("settings.machine")}>
         <MachineSection />
+      </Section>
+      <Section title={t("settings.models")}>
+        <ModelLibrary />
       </Section>
       <Section title={t("settings.connections")}>
         <ConnectionsSection />

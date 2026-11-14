@@ -10,7 +10,9 @@ type Rating = Schemas["Fit"]["rating"];
 
 export const RECOMMENDATIONS_KEY = ["get", "/api/setup/recommendations"] as const;
 
+/** A download size for people: MB below 100 MB, then GB. */
 export function gigabytes(bytes: number): string {
+  if (bytes < 100e6) return `${Math.max(bytes > 0 ? 1 : 0, Math.round(bytes / 1e6))} MB`;
   const gb = bytes / 1e9;
   return gb >= 10 ? `${Math.round(gb)} GB` : `${gb.toFixed(1)} GB`;
 }

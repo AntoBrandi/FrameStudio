@@ -131,8 +131,13 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   their variants (GGUF levels, BF16), each file pinned with its size and checksum. Every variant
   is rated for your machine (fits, offload, experimental, won't fit, with the reason), and packs
   (Image starter, Edit tools, Image quality, Video drafts, Offline Director) are preselected per
-  tier; machines where nothing fits get a hosted-first preset. Settings › Machine shows it; the
-  model library and the setup wizard download it next.
+  tier; machines where nothing fits get a hosted-first preset. Settings › Machine shows it.
+- **Model library** (M3.4): Settings › Models lists every local model and variant with its size,
+  fit and license. Downloads come from Hugging Face only when you start one, in parallel byte
+  ranges that resume after a pause, a dropped connection or a restart, and are checked against
+  their SHA-256 before use; files shared between variants are kept once. Models whose license
+  limits use must be accepted first (a filter shows only commercially usable ones); a Hugging Face
+  token, for gated models, goes in Settings › Connections. The offline demo has tiny test models.
 - **Test doubles ship with the product** (D8): the mock engine, a hosted "Mock cloud" model,
   fake local and remote jobs, a scripted fake LLM, and offline key checks
   (`FRAMESTUDIO_FAKE_PROVIDERS=1`, where keys starting `fs-test-ok` pass).
