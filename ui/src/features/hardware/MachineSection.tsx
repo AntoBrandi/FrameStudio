@@ -8,6 +8,7 @@ import { SETTINGS_KEY } from "@/api/events";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
+import { RECOMMENDATIONS_KEY, Recommendations } from "./Recommendations";
 
 export type HardwareProfile = Schemas["HardwareProfile"];
 export const HARDWARE_KEY = ["get", "/api/hardware"] as const;
@@ -50,7 +51,15 @@ export function MachineSection() {
   function setTier(value: string) {
     const body = { hardware_tier: value as AppSettings["hardware_tier"] };
     queryClient.setQueryData<AppSettings>(SETTINGS_KEY, (old) => (old ? { ...old, ...body } : old));
-    patch.mutate({ body }, { onSettled: () => void queryClient.invalidateQueries({ queryKey: HARDWARE_KEY }) });
+    patch.mutate(
+      { body },
+      {
+        onSettled: () => {
+          void queryClient.invalidateQueries({ queryKey: HARDWARE_KEY });
+          void queryClient.invalidateQueries({ queryKey: RECOMMENDATIONS_KEY });
+        },
+      },
+    );
   }
 
   return (
@@ -145,6 +154,9 @@ export function MachineSection() {
         </select>
       </label>
       <p className="text-xs text-muted">{t("machine.tierHelp")}</p>
+      <div className="border-t border-line pt-4">
+        <Recommendations />
+      </div>
     </div>
   );
 }

@@ -125,8 +125,14 @@ scripts/   dev, start and setup commands (plain Node, any OS)
 - **Your machine** (M3.1): Settings › Machine shows what local models will run on (NVIDIA CUDA,
   AMD ROCm, Apple Metal, Vulkan or the CPU), the GPU's memory, compute capability and driver, RAM,
   free disk and the tier models are chosen for (`cpu`, `6gb` … `32gb+`, `apple-8gb` …
-  `apple-64gb+`), which can be set by hand. `framestudio hardware` prints the same; the setup
-  wizard and model downloads build on it next.
+  `apple-64gb+`), which can be set by hand. `framestudio hardware` prints the same.
+- **Local model recommendations** (M3.2): a catalog of local models (Z-Image Turbo, FLUX.2 klein
+  and dev, SDXL, Qwen-Image-Edit, Wan 2.2 5B, LTX-2.5, small tools, offline language models) in
+  their variants (GGUF levels, BF16), each file pinned with its size and checksum. Every variant
+  is rated for your machine (fits, offload, experimental, won't fit, with the reason), and packs
+  (Image starter, Edit tools, Image quality, Video drafts, Offline Director) are preselected per
+  tier; machines where nothing fits get a hosted-first preset. Settings › Machine shows it; the
+  model library and the setup wizard download it next.
 - **Test doubles ship with the product** (D8): the mock engine, a hosted "Mock cloud" model,
   fake local and remote jobs, a scripted fake LLM, and offline key checks
   (`FRAMESTUDIO_FAKE_PROVIDERS=1`, where keys starting `fs-test-ok` pass).

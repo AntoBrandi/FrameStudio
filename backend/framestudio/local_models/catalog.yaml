@@ -1,0 +1,473 @@
+# Local models (plan step M3.2): each model's variants, what each needs, the
+# engines and accelerators that run it, and the tiers it is curated for; the
+# packs setup offers; and the weakest machine of each tier, which every
+# curated variant must fit (tests/test_local_models.py checks it).
+#
+# Memory figures are starting estimates from the files' sizes and published
+# reports (checked 2026-11-14); the M3.6 benchmark and the M3.7 smoke matrix
+# replace them with measurements. Files are listed in files.yaml.
+#
+#   vram_gb          GPU memory to run with everything on the GPU ("fits")
+#   vram_min_gb      the least GPU memory that works with offload ("offload")
+#   experimental_vram_gb  below the minimum, heavy offload that may work
+#   ram_gb           system RAM needed at all; offload_ram_gb when offloading
+#   accelerators     where it runs on a GPU; experimental_on: not verified yet
+#   cpu              yes (tools), experimental (slow), no
+
+tier_floors:
+  cpu: { accelerator: cpu, ram_gb: 8 }
+  6gb: { accelerator: cuda, vram_gb: 6, ram_gb: 16 }
+  8gb: { accelerator: cuda, vram_gb: 8, ram_gb: 16 }
+  12gb: { accelerator: cuda, vram_gb: 12, ram_gb: 32 }
+  16gb: { accelerator: cuda, vram_gb: 16, ram_gb: 32 }
+  24gb: { accelerator: cuda, vram_gb: 24, ram_gb: 32 }
+  32gb+: { accelerator: cuda, vram_gb: 32, ram_gb: 64 }
+  apple-8gb: { accelerator: mps, unified_gb: 8 }
+  apple-16gb: { accelerator: mps, unified_gb: 16 }
+  apple-24gb: { accelerator: mps, unified_gb: 24 }
+  apple-32gb: { accelerator: mps, unified_gb: 32 }
+  apple-48gb: { accelerator: mps, unified_gb: 48 }
+  apple-64gb+: { accelerator: mps, unified_gb: 64 }
+
+licenses:
+  apache-2.0: { name: Apache 2.0, commercial: "yes" }
+  mit: { name: MIT, commercial: "yes" }
+  bsd-3-clause: { name: BSD 3-Clause, commercial: "yes" }
+  openrail++:
+    name: CreativeML OpenRAIL++-M
+    commercial: "yes"
+    notes: Commercial use allowed with the license's use restrictions.
+    url: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md
+  flux-dev-non-commercial:
+    name: FLUX [dev] Non-Commercial License
+    commercial: "no"
+    accept: true
+    notes: Outputs may be used commercially, the model may not; commercial use of the model needs a license from Black Forest Labs.
+    url: https://huggingface.co/black-forest-labs/FLUX.2-dev/blob/main/LICENSE.md
+  ltx-2-community:
+    name: LTX-2 Community License
+    commercial: conditional
+    accept: true
+    notes: Free, including commercial use, for organisations under USD 10M annual revenue.
+    url: https://huggingface.co/Lightricks/LTX-2.5/blob/main/LICENSE
+
+models:
+  z-image-turbo:
+    name: Z-Image Turbo
+    kind: image
+    use: Fast stills and keyframes in a few steps
+    license: apache-2.0
+    source: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+    variants:
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M
+        files: [zimage-turbo-q4km, qwen3-4b-fp8, zimage-vae]
+        vram_gb: 6
+        vram_min_gb: 4
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui, sdcpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        experimental_on: [rocm]
+        cpu: experimental
+        curated_on: [6gb, apple-16gb]
+      gguf-q6_k:
+        label: GGUF Q6_K
+        files: [zimage-turbo-q6k, qwen3-4b-fp8, zimage-vae]
+        vram_gb: 8
+        vram_min_gb: 5
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui, sdcpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        experimental_on: [rocm]
+        cpu: experimental
+        curated_on: [8gb]
+      gguf-q8_0:
+        label: GGUF Q8_0
+        files: [zimage-turbo-q8, qwen3-4b-bf16, zimage-vae]
+        vram_gb: 10
+        vram_min_gb: 6
+        ram_gb: 16
+        offload_ram_gb: 24
+        engines: [comfyui, sdcpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        experimental_on: [rocm]
+        curated_on: [12gb, apple-24gb, apple-32gb]
+      bf16:
+        label: BF16 (full precision)
+        files: [zimage-turbo-bf16, qwen3-4b-bf16, zimage-vae]
+        vram_gb: 16
+        vram_min_gb: 8
+        ram_gb: 24
+        offload_ram_gb: 32
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm]
+        curated_on: [16gb, 24gb, 32gb+, apple-48gb, apple-64gb+]
+
+  flux2-klein-4b:
+    name: FLUX.2 [klein] 4B
+    kind: image
+    use: Stills and edits from reference pictures
+    license: apache-2.0
+    source: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+    variants:
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M
+        files: [klein4b-q4km, qwen3-4b-fp8, flux2-klein-vae]
+        vram_gb: 6
+        vram_min_gb: 4
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui, sdcpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        experimental_on: [rocm]
+        curated_on: [6gb, apple-16gb]
+      gguf-q8_0:
+        label: GGUF Q8_0
+        files: [klein4b-q8, qwen3-4b-fp8, flux2-klein-vae]
+        vram_gb: 8
+        vram_min_gb: 5
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui, sdcpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        experimental_on: [rocm]
+        curated_on: [8gb, 12gb, apple-24gb, apple-32gb]
+      bf16:
+        label: BF16 (full precision)
+        files: [klein4b-bf16, qwen3-4b-bf16, flux2-klein-vae]
+        vram_gb: 12
+        vram_min_gb: 7
+        ram_gb: 16
+        offload_ram_gb: 24
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm]
+        curated_on: [16gb, 24gb, 32gb+, apple-48gb, apple-64gb+]
+
+  sdxl-base:
+    name: SDXL 1.0
+    kind: image
+    use: Fallback stills with the largest LoRA ecosystem
+    license: openrail++
+    source: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0
+    variants:
+      fp16:
+        label: FP16 checkpoint
+        files: [sdxl-base]
+        vram_gb: 8
+        vram_min_gb: 4
+        ram_gb: 8
+        offload_ram_gb: 16
+        engines: [comfyui, sdcpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        experimental_on: [rocm]
+        cpu: experimental
+        curated_on: [6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+  qwen-image-edit-2511:
+    name: Qwen-Image-Edit 2511
+    kind: image
+    use: Edits from instructions, several pictures at once, text in images
+    license: apache-2.0
+    source: https://huggingface.co/Qwen/Qwen-Image-Edit-2511
+    variants:
+      gguf-q3_k_m:
+        label: GGUF Q3_K_M
+        files: [qie2511-q3km, qwen25vl-7b-fp8, qwen-image-vae]
+        vram_gb: 14
+        vram_min_gb: 10
+        ram_gb: 24
+        offload_ram_gb: 32
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+        curated_on: [12gb]
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M
+        files: [qie2511-q4km, qwen25vl-7b-fp8, qwen-image-vae]
+        vram_gb: 16
+        vram_min_gb: 12
+        ram_gb: 24
+        offload_ram_gb: 32
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm]
+        curated_on: [16gb, 24gb, apple-32gb]
+      gguf-q8_0:
+        label: GGUF Q8_0
+        files: [qie2511-q8, qwen25vl-7b-fp8, qwen-image-vae]
+        vram_gb: 26
+        vram_min_gb: 20
+        ram_gb: 32
+        offload_ram_gb: 48
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm]
+        curated_on: [32gb+, apple-48gb, apple-64gb+]
+
+  flux2-dev:
+    name: FLUX.2 [dev]
+    kind: image
+    use: The highest-quality stills and multi-reference edits
+    license: flux-dev-non-commercial
+    source: https://huggingface.co/black-forest-labs/FLUX.2-dev
+    variants:
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M
+        files: [flux2dev-q4km, mistral3-small-fp8, flux2-dev-vae]
+        vram_gb: 24
+        vram_min_gb: 16
+        ram_gb: 32
+        offload_ram_gb: 64
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+        curated_on: [24gb]
+      gguf-q8_0:
+        label: GGUF Q8_0
+        files: [flux2dev-q8, mistral3-small-fp8, flux2-dev-vae]
+        vram_gb: 36
+        vram_min_gb: 24
+        ram_gb: 48
+        offload_ram_gb: 64
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+        curated_on: [32gb+]
+
+  wan2.2-ti2v-5b:
+    name: Wan 2.2 TI2V 5B
+    kind: video
+    use: Short video drafts from text or a picture
+    license: apache-2.0
+    source: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B
+    variants:
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M
+        files: [wan22-5b-q4km, umt5-xxl-fp8, wan22-vae]
+        vram_gb: 10
+        vram_min_gb: 8
+        experimental_vram_gb: 6
+        ram_gb: 16
+        offload_ram_gb: 32
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+      gguf-q8_0:
+        label: GGUF Q8_0
+        files: [wan22-5b-q8, umt5-xxl-fp8, wan22-vae]
+        vram_gb: 12
+        vram_min_gb: 9
+        ram_gb: 24
+        offload_ram_gb: 32
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+        curated_on: [12gb, 16gb]
+      fp16:
+        label: FP16 (full precision)
+        files: [wan22-5b-fp16, umt5-xxl-fp8, wan22-vae]
+        vram_gb: 20
+        vram_min_gb: 12
+        ram_gb: 32
+        offload_ram_gb: 32
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm]
+        curated_on: [24gb, 32gb+, apple-64gb+]
+
+  ltx-2.5:
+    name: LTX-2.5 (distilled)
+    kind: video
+    use: Clips with synchronized sound, keyframes and extend
+    license: ltx-2-community
+    source: https://huggingface.co/Lightricks/LTX-2.5
+    variants:
+      gguf-q3_k_m:
+        label: GGUF Q3_K_M
+        files: [ltx25-q3km, ltx25-text, ltx25-vae, ltx25-audio-vae]
+        vram_gb: 16
+        vram_min_gb: 12
+        ram_gb: 32
+        offload_ram_gb: 64
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M
+        files: [ltx25-q4km, ltx25-text, ltx25-vae, ltx25-audio-vae]
+        vram_gb: 20
+        vram_min_gb: 16
+        ram_gb: 32
+        offload_ram_gb: 64
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+        curated_on: [24gb]
+      gguf-q8_0:
+        label: GGUF Q8_0
+        files: [ltx25-q8, ltx25-text, ltx25-vae, ltx25-audio-vae]
+        vram_gb: 28
+        vram_min_gb: 24
+        ram_gb: 48
+        offload_ram_gb: 64
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+        curated_on: [32gb+]
+
+  birefnet:
+    name: BiRefNet
+    kind: tool
+    use: Background removal
+    license: mit
+    source: https://huggingface.co/ZhengPeng7/BiRefNet
+    variants:
+      default:
+        label: Standard
+        files: [birefnet]
+        vram_gb: 2
+        vram_min_gb: 1
+        ram_gb: 4
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"
+        curated_on: [cpu, 6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-8gb, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+  rife:
+    name: RIFE 4.26
+    kind: tool
+    use: Frame interpolation (smoother or slower motion)
+    license: mit
+    source: https://github.com/hzwer/Practical-RIFE
+    variants:
+      default:
+        label: Standard
+        files: [rife-4.26]
+        vram_gb: 1
+        vram_min_gb: 1
+        ram_gb: 4
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"
+        curated_on: [cpu, 6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-8gb, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+  depth-anything-3-small:
+    name: Depth Anything 3 (small)
+    kind: tool
+    use: Depth maps for relighting and camera moves
+    license: apache-2.0
+    source: https://huggingface.co/Comfy-Org/Depth-Anything-3
+    variants:
+      default:
+        label: Small
+        files: [depth-anything-3-small]
+        vram_gb: 1
+        vram_min_gb: 1
+        ram_gb: 4
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"
+        curated_on: [cpu, 6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-8gb, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+  realesrgan-x4:
+    name: Real-ESRGAN x4
+    kind: tool
+    use: Picture upscaling
+    license: bsd-3-clause
+    source: https://huggingface.co/Comfy-Org/Real-ESRGAN
+    variants:
+      default:
+        label: x4plus
+        files: [realesrgan-x4]
+        vram_gb: 1
+        vram_min_gb: 1
+        ram_gb: 4
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        cpu: "yes"
+        curated_on: [cpu, 6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-8gb, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+  gemma-4-e4b:
+    name: Gemma 4 E4B
+    kind: llm
+    use: Offline Director and captions, with vision (slower than hosted models)
+    license: apache-2.0
+    source: https://huggingface.co/google/gemma-4-E4B-it
+    variants:
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M with vision
+        files: [gemma4-e4b-q4km, gemma4-e4b-mmproj]
+        vram_gb: 8
+        vram_min_gb: 0
+        ram_gb: 12
+        engines: [llamacpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        cpu: "yes"
+        # Not the cpu tier: its weakest machine has 8 GB of RAM (Qwen3-VL 4B fits there).
+        curated_on: [6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+  qwen3-vl-4b:
+    name: Qwen3-VL 4B
+    kind: llm
+    use: Lighter offline captions with vision
+    license: apache-2.0
+    source: https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct
+    variants:
+      gguf-q4_k_m:
+        label: GGUF Q4_K_M with vision
+        files: [qwen3vl-4b-q4km, qwen3vl-4b-mmproj]
+        vram_gb: 5
+        vram_min_gb: 0
+        ram_gb: 8
+        engines: [llamacpp]
+        accelerators: [cuda, rocm, mps, vulkan]
+        cpu: "yes"
+        curated_on: [cpu, 6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-8gb, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+
+# What setup offers. `pick: all` installs every model; `pick: best` the first
+# in order that suits the machine (curated for its tier, else the first that
+# fits or offloads); `extras` are offered in the pack, never preselected. A
+# pack is preselected on its tiers when what it installs fits or offloads;
+# `covers` is what it does locally (the rest is recommended from hosted
+# providers).
+packs:
+  image-starter:
+    name: Image starter
+    description: Fast stills and keyframes
+    pick: all
+    models: [z-image-turbo]
+    covers: [stills]
+    preselect_on: [6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+  edit-tools:
+    name: Edit tools
+    description: Background removal, frame interpolation, depth and upscaling
+    pick: all
+    models: [birefnet, rife, depth-anything-3-small, realesrgan-x4]
+    covers: [tools]
+    preselect_on: [cpu, 6gb, 8gb, 12gb, 16gb, 24gb, 32gb+, apple-8gb, apple-16gb, apple-24gb, apple-32gb, apple-48gb, apple-64gb+]
+  image-quality:
+    name: Image quality
+    description: Edits from instructions or reference pictures, with the best model your GPU can hold
+    pick: best
+    models: [qwen-image-edit-2511, flux2-klein-4b]
+    extras: [flux2-dev, sdxl-base]
+    covers: [edits]
+    preselect_on: [12gb, 16gb, 24gb, 32gb+, apple-32gb, apple-48gb, apple-64gb+]
+  video-drafts:
+    name: Video drafts
+    description: Short clips to try a shot before finishing it with a hosted model
+    pick: best
+    models: [ltx-2.5, wan2.2-ti2v-5b]
+    covers: [video]
+    preselect_on: [12gb, 16gb, 24gb, 32gb+, apple-64gb+]
+  offline-director:
+    name: Offline Director
+    description: A small language model on this machine, for the Director and captions without a key (arrives with M6.7)
+    pick: best
+    models: [gemma-4-e4b, qwen3-vl-4b]
+    covers: [director]
+    preselect_on: []

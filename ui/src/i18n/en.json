@@ -930,5 +930,33 @@
       "apple-48gb": "Apple, 48 GB",
       "apple-64gb+": "Apple, 64 GB+"
     }
+  },
+  "setup": {
+    "title": "Recommended local models",
+    "modes": {
+      "local": "Stills, edits and video drafts run on this machine.",
+      "hybrid": "Stills run here; hosted models do what this GPU cannot.",
+      "api_first": "Hosted models first: this machine is best kept for small tools."
+    },
+    "ratings": {
+      "fits": "Fits",
+      "offload": "Offload",
+      "experimental": "Experimental",
+      "wont_fit": "Won't fit"
+    },
+    "preselected": "Preselected",
+    "nothingFits": "Nothing in this pack runs on this machine.",
+    "alternatives_one": "{{count}} more option",
+    "alternatives_other": "{{count}} more options",
+    "nonCommercial": "{{name}}: not for commercial use",
+    "conditional": "{{name}}: conditions apply",
+    "total": "Preselected: {{size}} to download, {{free}} GB free.",
+    "connect": "Connect for the rest:",
+    "providers": {
+      "llm": "A language model (Claude, OpenAI or Gemini)",
+      "google": "Google (Nano Banana)",
+      "byteplus": "BytePlus (Seedance)",
+      "fal": "fal.ai"
+    }
   }
 }

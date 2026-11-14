@@ -966,6 +966,60 @@
         "title": "CameraSpec",
         "type": "object"
       },
+      "Check": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix"
+          },
+          "id": {
+            "enum": [
+              "system",
+              "gpu",
+              "driver",
+              "ram",
+              "disk",
+              "ffmpeg",
+              "data"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "status",
+          "detail",
+          "fix"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
       "ConnectionOut": {
         "properties": {
           "connected": {
@@ -2192,6 +2246,53 @@
           }
         },
         "title": "FilmSpec",
+        "type": "object"
+      },
+      "Fit": {
+        "properties": {
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "comfyui",
+                  "sdcpp",
+                  "llamacpp"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "on_cpu": {
+            "default": false,
+            "title": "On Cpu",
+            "type": "boolean"
+          },
+          "rating": {
+            "enum": [
+              "fits",
+              "offload",
+              "experimental",
+              "wont_fit"
+            ],
+            "title": "Rating",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating",
+          "engine",
+          "on_cpu",
+          "reason"
+        ],
+        "title": "Fit",
         "type": "object"
       },
       "FolderCreate": {
@@ -3943,6 +4044,60 @@
         "title": "LibrarySummary",
         "type": "object"
       },
+      "License": {
+        "additionalProperties": false,
+        "properties": {
+          "accept": {
+            "default": false,
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "commercial": {
+            "enum": [
+              "yes",
+              "no",
+              "conditional"
+            ],
+            "title": "Commercial",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "name",
+          "commercial",
+          "accept",
+          "notes",
+          "url"
+        ],
+        "title": "License",
+        "type": "object"
+      },
       "LicenseRecord": {
         "additionalProperties": false,
         "description": "Who made the model and on what terms, shown before use.",
@@ -4231,6 +4386,61 @@
         "title": "MediaOrder",
         "type": "object"
       },
+      "ModelChoice": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "tool",
+              "llm"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "$ref": "#/components/schemas/License"
+          },
+          "license_id": {
+            "title": "License Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "use": {
+            "title": "Use",
+            "type": "string"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/VariantFit"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantFit"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_id",
+          "name",
+          "kind",
+          "use",
+          "license_id",
+          "license",
+          "variant",
+          "variants"
+        ],
+        "title": "ModelChoice",
+        "type": "object"
+      },
       "ModelOut": {
         "properties": {
           "available": {
@@ -4492,6 +4702,81 @@
           "names"
         ],
         "title": "NameSuggestions",
+        "type": "object"
+      },
+      "PackChoice": {
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "covers": {
+            "items": {
+              "enum": [
+                "stills",
+                "edits",
+                "video",
+                "tools",
+                "director"
+              ],
+              "type": "string"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "preselected": {
+            "title": "Preselected",
+            "type": "boolean"
+          },
+          "rating": {
+            "enum": [
+              "fits",
+              "offload",
+              "experimental",
+              "wont_fit"
+            ],
+            "title": "Rating",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "covers",
+          "rating",
+          "preselected",
+          "bytes",
+          "models",
+          "alternatives"
+        ],
+        "title": "PackChoice",
         "type": "object"
       },
       "PaletteExtract": {
@@ -4777,6 +5062,31 @@
           "label"
         ],
         "title": "ParamSpec",
+        "type": "object"
+      },
+      "Preflight": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/HardwareProfile"
+          }
+        },
+        "required": [
+          "profile",
+          "checks",
+          "ok"
+        ],
+        "title": "Preflight",
         "type": "object"
       },
       "PresetCreate": {
@@ -5449,6 +5759,29 @@
         "title": "PromptParsed",
         "type": "object"
       },
+      "ProviderAdvice": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "recommended"
+        ],
+        "title": "ProviderAdvice",
+        "type": "object"
+      },
       "ProviderUsage": {
         "properties": {
           "cap_usd": {
@@ -5593,6 +5926,95 @@
           "label"
         ],
         "title": "RecipeViewOut",
+        "type": "object"
+      },
+      "Recommendation": {
+        "properties": {
+          "covers": {
+            "additionalProperties": {
+              "enum": [
+                "local",
+                "api"
+              ],
+              "type": "string"
+            },
+            "title": "Covers",
+            "type": "object"
+          },
+          "disk_free_gb": {
+            "title": "Disk Free Gb",
+            "type": "number"
+          },
+          "disk_ok": {
+            "title": "Disk Ok",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "local",
+              "hybrid",
+              "api_first"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/PackChoice"
+            },
+            "title": "Packs",
+            "type": "array"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderAdvice"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "selected_bytes": {
+            "title": "Selected Bytes",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "cpu",
+              "6gb",
+              "8gb",
+              "12gb",
+              "16gb",
+              "24gb",
+              "32gb+",
+              "apple-8gb",
+              "apple-16gb",
+              "apple-24gb",
+              "apple-32gb",
+              "apple-48gb",
+              "apple-64gb+"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "mode",
+          "packs",
+          "selected_bytes",
+          "disk_free_gb",
+          "disk_ok",
+          "covers",
+          "providers",
+          "notes"
+        ],
+        "title": "Recommendation",
         "type": "object"
       },
       "Resolved": {
@@ -7074,6 +7496,38 @@
           "engines"
         ],
         "title": "Variant",
+        "type": "object"
+      },
+      "VariantFit": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "curated": {
+            "title": "Curated",
+            "type": "boolean"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/Fit"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "variant_id": {
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "label",
+          "fit",
+          "bytes",
+          "curated"
+        ],
+        "title": "VariantFit",
         "type": "object"
       },
       "VocabOut": {
@@ -11211,6 +11665,32 @@
         ]
       }
     },
+    "/api/local-models": {
+      "get": {
+        "description": "Every local model, its variants rated for this machine.",
+        "operationId": "local_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelChoice"
+                  },
+                  "title": "Response Local Models",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Local Models",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
     "/api/models": {
       "get": {
         "description": "Every catalog model, with whether it can run on this install right now.",
@@ -11827,6 +12307,95 @@
         "summary": "Patch Settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/setup/preflight": {
+      "get": {
+        "description": "What this machine can do for local models, with fixes for what holds it back.",
+        "operationId": "setup_preflight",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preflight"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Setup Preflight",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/setup/recommendations": {
+      "get": {
+        "description": "The packs setup preselects for this machine (or for ``tier``), what\nruns locally and which hosted providers to connect for the rest.",
+        "operationId": "setup_recommendations",
+        "parameters": [
+          {
+            "description": "Preview another tier",
+            "in": "query",
+            "name": "tier",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cpu",
+                    "6gb",
+                    "8gb",
+                    "12gb",
+                    "16gb",
+                    "24gb",
+                    "32gb+",
+                    "apple-8gb",
+                    "apple-16gb",
+                    "apple-24gb",
+                    "apple-32gb",
+                    "apple-48gb",
+                    "apple-64gb+"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Preview another tier",
+              "title": "Tier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Setup Recommendations",
+        "tags": [
+          "setup"
         ]
       }
     },

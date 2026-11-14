@@ -1270,6 +1270,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/local-models": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Local Models
+     * @description Every local model, its variants rated for this machine.
+     */
+    get: operations["local_models"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/models": {
     parameters: {
       query?: never;
@@ -1456,6 +1476,47 @@ export interface paths {
     head?: never;
     /** Patch Settings */
     patch: operations["patch_settings"];
+    trace?: never;
+  };
+  "/api/setup/preflight": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Setup Preflight
+     * @description What this machine can do for local models, with fixes for what holds it back.
+     */
+    get: operations["setup_preflight"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/setup/recommendations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Setup Recommendations
+     * @description The packs setup preselects for this machine (or for ``tier``), what
+     *     runs locally and which hosted providers to connect for the rest.
+     */
+    get: operations["setup_recommendations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/shots": {
@@ -1961,6 +2022,25 @@ export interface components {
       /** Lens */
       lens?: string | null;
     };
+    /** Check */
+    Check: {
+      /** Detail */
+      detail: string;
+      /** Fix */
+      fix: string | null;
+      /**
+       * Id
+       * @enum {string}
+       */
+      id: "system" | "gpu" | "driver" | "ram" | "disk" | "ffmpeg" | "data";
+      /** Label */
+      label: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pass" | "warn" | "fail";
+    };
     /** ConnectionOut */
     ConnectionOut: {
       /** Connected */
@@ -2335,6 +2415,23 @@ export interface components {
       genre?: string | null;
       /** Tempo */
       tempo?: string | null;
+    };
+    /** Fit */
+    Fit: {
+      /** Engine */
+      engine: ("comfyui" | "sdcpp" | "llamacpp") | null;
+      /**
+       * On Cpu
+       * @default false
+       */
+      on_cpu: boolean;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "fits" | "offload" | "experimental" | "wont_fit";
+      /** Reason */
+      reason: string;
     };
     /** FolderCreate */
     FolderCreate: {
@@ -2924,6 +3021,25 @@ export interface components {
       /** Trashed */
       trashed: number;
     };
+    /** License */
+    License: {
+      /**
+       * Accept
+       * @default false
+       */
+      accept: boolean;
+      /**
+       * Commercial
+       * @enum {string}
+       */
+      commercial: "yes" | "no" | "conditional";
+      /** Name */
+      name: string;
+      /** Notes */
+      notes: string | null;
+      /** Url */
+      url: string | null;
+    };
     /**
      * LicenseRecord
      * @description Who made the model and on what terms, shown before use.
@@ -3029,6 +3145,26 @@ export interface components {
       /** Asset Ids */
       asset_ids: string[];
     };
+    /** ModelChoice */
+    ModelChoice: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "image" | "video" | "tool" | "llm";
+      license: components["schemas"]["License"];
+      /** License Id */
+      license_id: string;
+      /** Model Id */
+      model_id: string;
+      /** Name */
+      name: string;
+      /** Use */
+      use: string;
+      variant: components["schemas"]["VariantFit"];
+      /** Variants */
+      variants: components["schemas"]["VariantFit"][];
+    };
     /** ModelOut */
     ModelOut: {
       /** Available */
@@ -3126,6 +3262,30 @@ export interface components {
       /** Names */
       names: string[];
     };
+    /** PackChoice */
+    PackChoice: {
+      /** Alternatives */
+      alternatives: components["schemas"]["ModelChoice"][];
+      /** Bytes */
+      bytes: number;
+      /** Covers */
+      covers: ("stills" | "edits" | "video" | "tools" | "director")[];
+      /** Description */
+      description: string;
+      /** Id */
+      id: string;
+      /** Models */
+      models: components["schemas"]["ModelChoice"][];
+      /** Name */
+      name: string;
+      /** Preselected */
+      preselected: boolean;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "fits" | "offload" | "experimental" | "wont_fit";
+    };
     /** PaletteExtract */
     PaletteExtract: {
       /** Asset Id */
@@ -3199,6 +3359,14 @@ export interface components {
       unit?: string | null;
       /** Values */
       values?: (string | number)[] | null;
+    };
+    /** Preflight */
+    Preflight: {
+      /** Checks */
+      checks: components["schemas"]["Check"][];
+      /** Ok */
+      ok: boolean;
+      profile: components["schemas"]["HardwareProfile"];
     };
     /** PresetCreate */
     PresetCreate: {
@@ -3416,6 +3584,15 @@ export interface components {
       /** Warnings */
       warnings: string[];
     };
+    /** ProviderAdvice */
+    ProviderAdvice: {
+      /** Id */
+      id: string;
+      /** Reason */
+      reason: string;
+      /** Recommended */
+      recommended: boolean;
+    };
     /** ProviderUsage */
     ProviderUsage: {
       /** Cap Usd */
@@ -3464,6 +3641,48 @@ export interface components {
       id: string;
       /** Label */
       label: string;
+    };
+    /** Recommendation */
+    Recommendation: {
+      /** Covers */
+      covers: {
+        [key: string]: "local" | "api";
+      };
+      /** Disk Free Gb */
+      disk_free_gb: number;
+      /** Disk Ok */
+      disk_ok: boolean;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "local" | "hybrid" | "api_first";
+      /** Notes */
+      notes: string[];
+      /** Packs */
+      packs: components["schemas"]["PackChoice"][];
+      /** Providers */
+      providers: components["schemas"]["ProviderAdvice"][];
+      /** Selected Bytes */
+      selected_bytes: number;
+      /**
+       * Tier
+       * @enum {string}
+       */
+      tier:
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+";
     };
     /** Resolved */
     Resolved: {
@@ -4000,6 +4219,18 @@ export interface components {
       vram_min_gb: number;
       /** Vram Recommended Gb */
       vram_recommended_gb?: number | null;
+    };
+    /** VariantFit */
+    VariantFit: {
+      /** Bytes */
+      bytes: number;
+      /** Curated */
+      curated: boolean;
+      fit: components["schemas"]["Fit"];
+      /** Label */
+      label: string;
+      /** Variant Id */
+      variant_id: string;
     };
     /** VocabOut */
     VocabOut: {
@@ -6800,6 +7031,26 @@ export interface operations {
       };
     };
   };
+  local_models: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelChoice"][];
+        };
+      };
+    };
+  };
   list_models: {
     parameters: {
       query?: never;
@@ -7228,6 +7479,74 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AppSettings"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  setup_preflight: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Preflight"];
+        };
+      };
+    };
+  };
+  setup_recommendations: {
+    parameters: {
+      query?: {
+        /** @description Preview another tier */
+        tier?:
+          | (
+              | "cpu"
+              | "6gb"
+              | "8gb"
+              | "12gb"
+              | "16gb"
+              | "24gb"
+              | "32gb+"
+              | "apple-8gb"
+              | "apple-16gb"
+              | "apple-24gb"
+              | "apple-32gb"
+              | "apple-48gb"
+              | "apple-64gb+"
+            )
+          | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Recommendation"];
         };
       };
       /** @description Validation Error */
