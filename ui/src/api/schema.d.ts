@@ -1095,6 +1095,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/hardware": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Hardware
+     * @description The machine as the local models see it: accelerator, GPU, memory, disk,
+     *     OS and the tier variants are chosen for. ``refresh`` reads it again.
+     */
+    get: operations["hardware"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -1670,6 +1691,26 @@ export interface components {
        */
       describe_library: boolean;
       /**
+       * Hardware Tier
+       * @default auto
+       * @enum {string}
+       */
+      hardware_tier:
+        | "auto"
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+";
+      /**
        * Language
        * @default en
        */
@@ -1728,6 +1769,25 @@ export interface components {
     AppSettingsPatch: {
       /** Describe Library */
       describe_library?: boolean | null;
+      /** Hardware Tier */
+      hardware_tier?:
+        | (
+            | "auto"
+            | "cpu"
+            | "6gb"
+            | "8gb"
+            | "12gb"
+            | "16gb"
+            | "24gb"
+            | "32gb+"
+            | "apple-8gb"
+            | "apple-16gb"
+            | "apple-24gb"
+            | "apple-32gb"
+            | "apple-48gb"
+            | "apple-64gb+"
+          )
+        | null;
       /** Language */
       language?: string | null;
       /** Llm Captions */
@@ -2335,6 +2395,35 @@ export interface components {
        */
       which?: "first" | "last";
     };
+    /** GPU */
+    GPU: {
+      /** Compute Capability */
+      compute_capability: string | null;
+      /**
+       * Discrete
+       * @default true
+       */
+      discrete: boolean;
+      /** Driver */
+      driver: string | null;
+      /**
+       * Fp8
+       * @default false
+       */
+      fp8: boolean;
+      /** Name */
+      name: string;
+      /**
+       * Vendor
+       * @enum {string}
+       */
+      vendor: "nvidia" | "amd" | "intel" | "apple" | "other";
+      /**
+       * Vram Gb
+       * @default 0
+       */
+      vram_gb: number;
+    };
     /** GenerationCreate */
     GenerationCreate: {
       /** Attach Element Id */
@@ -2552,6 +2641,125 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** HardwareProfile */
+    HardwareProfile: {
+      /**
+       * Accelerator
+       * @enum {string}
+       */
+      accelerator: "cuda" | "rocm" | "mps" | "vulkan" | "cpu";
+      /**
+       * Arch
+       * @default
+       */
+      arch: string;
+      /**
+       * Detected Tier
+       * @enum {string}
+       */
+      detected_tier:
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+";
+      /** Disk Free Gb */
+      disk_free_gb: number;
+      /** Driver Ok */
+      driver_ok: boolean | null;
+      gpu: components["schemas"]["GPU"] | null;
+      /** Gpus */
+      gpus: components["schemas"]["GPU"][];
+      /** Notes */
+      notes: string[];
+      /**
+       * Os
+       * @enum {string}
+       */
+      os: "linux" | "windows" | "macos" | "other";
+      /**
+       * Os Version
+       * @default
+       */
+      os_version: string;
+      /** Ram Gb */
+      ram_gb: number;
+      /**
+       * Source
+       * @default detected
+       */
+      source: string;
+      /** Tags */
+      tags: string[];
+      /**
+       * Tier
+       * @enum {string}
+       */
+      tier:
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+";
+      /**
+       * Tier Overridden
+       * @default false
+       */
+      tier_overridden: boolean;
+      /**
+       * Unified Memory
+       * @default false
+       */
+      unified_memory: boolean;
+      /**
+       * Vram Gb
+       * @default 0
+       */
+      vram_gb: number;
+      /**
+       * Wsl
+       * @default false
+       */
+      wsl: boolean;
+    };
+    /** HardwareReport */
+    HardwareReport: {
+      profile: components["schemas"]["HardwareProfile"];
+      /** Simulated */
+      simulated: boolean;
+      /** Tiers */
+      tiers: (
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+"
+      )[];
     };
     /** Health */
     Health: {
@@ -6307,6 +6515,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GenerationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  hardware: {
+    parameters: {
+      query?: {
+        refresh?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HardwareReport"];
         };
       };
       /** @description Validation Error */

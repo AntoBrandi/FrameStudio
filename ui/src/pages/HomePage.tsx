@@ -3,11 +3,13 @@ import { Clapperboard, Image } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $api } from "@/api/client";
 import { buttonVariants } from "@/components/ui/button";
+import { memoryLabel } from "@/features/hardware/MachineSection";
 import { BackendStatus } from "@/features/status/BackendStatus";
 
 export function HomePage() {
   const { t } = useTranslation();
   const { data: info } = $api.useQuery("get", "/api/system/info");
+  const { data: hardware } = $api.useQuery("get", "/api/hardware");
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-12">
       <section className="flex flex-col gap-4">
@@ -54,6 +56,24 @@ export function HomePage() {
               <dt className="font-mono text-[11px] uppercase tracking-wider text-muted">{t("home.ffmpeg")}</dt>
               <dd className="font-mono text-xs">{info.tools.ffmpeg ? "found" : "missing"}</dd>
             </div>
+            {hardware ? (
+              <>
+                <div>
+                  <dt className="font-mono text-[11px] uppercase tracking-wider text-muted">{t("home.gpu")}</dt>
+                  <dd className="font-mono text-xs" data-testid="home-gpu">
+                    {hardware.profile.gpu
+                      ? `${hardware.profile.gpu.name} · ${memoryLabel(hardware.profile, t)}`
+                      : t("machine.noGpu")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[11px] uppercase tracking-wider text-muted">{t("home.tier")}</dt>
+                  <dd className="font-mono text-xs" data-testid="home-tier">
+                    {t(`machine.tiers.${hardware.profile.tier}`)}
+                  </dd>
+                </div>
+              </>
+            ) : null}
           </dl>
         ) : null}
       </section>

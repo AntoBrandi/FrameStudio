@@ -16,6 +16,7 @@ from framestudio.settings import SettingsStore
 if TYPE_CHECKING:
     from framestudio.catalog import Catalog
     from framestudio.connections.service import Connections
+    from framestudio.hardware.service import HardwareService
     from framestudio.jobs.queue import JobQueue
     from framestudio.llm.base import LLMProvider
     from framestudio.llm.registry import LLMRegistry
@@ -43,6 +44,7 @@ class Services:
     connections: Connections = field(init=False)
     outbound: OutboundPolicy = field(init=False)
     llm_registry: LLMRegistry = field(init=False)
+    hardware: HardwareService = field(init=False)
     providers: dict[str, GenerationProvider] = field(default_factory=dict)
     llms: dict[str, LLMProvider] = field(default_factory=dict)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))

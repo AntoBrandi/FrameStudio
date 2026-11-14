@@ -98,7 +98,9 @@
     "machine": "This machine",
     "dataDir": "Data folder",
     "schema": "Database schema",
-    "ffmpeg": "ffmpeg"
+    "ffmpeg": "ffmpeg",
+    "gpu": "GPU",
+    "tier": "Tier for local models"
   },
   "composer": {
     "label": "Prompt",
@@ -228,7 +230,8 @@
     "connections": "Connections",
     "usage": "Spending this month",
     "languageModels": "Language models",
-    "cinema": "Cinema controls"
+    "cinema": "Cinema controls",
+    "machine": "Machine"
   },
   "library": {
     "allAssets": "All assets",
@@ -880,6 +883,52 @@
       "animating": "Animating",
       "done": "Done",
       "failed": "Failed"
+    }
+  },
+  "machine": {
+    "noGpu": "No GPU the local models can use",
+    "tierHint": "The tier local models are chosen for",
+    "detectedAs": "(set by hand; detected as {{tier}})",
+    "simulated": "Simulated: {{name}}",
+    "readAgain": "Read again",
+    "accelerator": "Runs on",
+    "accelerators": {
+      "cuda": "NVIDIA CUDA",
+      "rocm": "AMD ROCm",
+      "mps": "Apple Metal",
+      "vulkan": "Vulkan",
+      "cpu": "CPU only"
+    },
+    "gpuMemory": "GPU memory",
+    "gb": "{{gb}} GB",
+    "unified": "{{gb}} GB unified",
+    "compute": "compute {{cc}}",
+    "fp8": "FP8",
+    "driver": "Driver",
+    "otherGpus": "Other GPUs",
+    "unused": "(not used)",
+    "ram": "RAM",
+    "disk": "Disk",
+    "diskFree": "{{gb}} GB free for models",
+    "system": "System",
+    "wsl": "WSL",
+    "tierLabel": "Choose local models for",
+    "automatic": "Automatic ({{tier}})",
+    "tierHelp": "Local models are suggested for this tier. Set it by hand if the reading is wrong, or to try what a bigger or smaller machine would get.",
+    "tiers": {
+      "cpu": "CPU only",
+      "6gb": "6 GB GPU",
+      "8gb": "8 GB GPU",
+      "12gb": "12 GB GPU",
+      "16gb": "16 GB GPU",
+      "24gb": "24 GB GPU",
+      "32gb+": "32 GB+ GPU",
+      "apple-8gb": "Apple, 8 GB",
+      "apple-16gb": "Apple, 16 GB",
+      "apple-24gb": "Apple, 24 GB",
+      "apple-32gb": "Apple, 32 GB",
+      "apple-48gb": "Apple, 48 GB",
+      "apple-64gb+": "Apple, 64 GB+"
     }
   }
 }

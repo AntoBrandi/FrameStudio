@@ -1,0 +1,245 @@
+# Simulated machines for tests and support (plan step M3.1): set
+# FRAMESTUDIO_FAKE_HW=<name> and the backend reports this profile instead of
+# reading the hardware. `expect` is the tier each one must land in
+# (tests/test_hardware.py checks it). Values follow the real parts.
+profiles:
+  cpu-only:
+    accelerator: cpu
+    ram_gb: 16
+    disk_free_gb: 220
+    os: linux
+    os_version: Ubuntu 24.04
+    arch: x86_64
+    expect: cpu
+
+  laptop-rtx3060-6gb:
+    # The first test machine: a hybrid laptop with an AMD integrated GPU.
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 3060 Laptop GPU, vram_gb: 6.0, compute_capability: "8.6", driver: "595.99.02" }
+      - { vendor: amd, name: AMD Radeon Graphics, vram_gb: 0.5, discrete: false }
+    ram_gb: 37
+    disk_free_gb: 755
+    os: linux
+    os_version: Ubuntu 26.04
+    arch: x86_64
+    expect: 6gb
+
+  desktop-rtx4060-8gb:
+    # The second test machine.
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 4060, vram_gb: 8.0, compute_capability: "8.9", driver: "591.44" }
+    ram_gb: 32
+    disk_free_gb: 400
+    os: windows
+    os_version: Windows 11
+    arch: AMD64
+    expect: 8gb
+
+  gtx1650-4gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce GTX 1650, vram_gb: 4.0, compute_capability: "7.5", driver: "560.94" }
+    ram_gb: 16
+    disk_free_gb: 120
+    os: windows
+    os_version: Windows 10
+    arch: AMD64
+    expect: cpu
+
+  rtx3080-10gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 3080, vram_gb: 10.0, compute_capability: "8.6", driver: "580.65.06" }
+    ram_gb: 32
+    disk_free_gb: 300
+    os: linux
+    os_version: Fedora 43
+    arch: x86_64
+    expect: 8gb
+
+  rtx3060-12gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 3060, vram_gb: 12.0, compute_capability: "8.6", driver: "581.57" }
+    ram_gb: 32
+    disk_free_gb: 500
+    os: windows
+    os_version: Windows 11
+    arch: AMD64
+    expect: 12gb
+
+  wsl-rtx4070-12gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 4070, vram_gb: 12.0, compute_capability: "8.9", driver: "581.57" }
+    ram_gb: 24
+    disk_free_gb: 180
+    os: linux
+    os_version: Ubuntu 24.04 (WSL)
+    arch: x86_64
+    wsl: true
+    expect: 12gb
+
+  rtx4080-16gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 4080 SUPER, vram_gb: 16.0, compute_capability: "8.9", driver: "580.82.07" }
+    ram_gb: 64
+    disk_free_gb: 900
+    os: linux
+    os_version: Ubuntu 24.04
+    arch: x86_64
+    expect: 16gb
+
+  rtx4090-24gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 4090, vram_gb: 24.0, compute_capability: "8.9", driver: "581.57" }
+    ram_gb: 64
+    disk_free_gb: 1500
+    os: windows
+    os_version: Windows 11
+    arch: AMD64
+    expect: 24gb
+
+  rtx5090-32gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 5090, vram_gb: 32.0, compute_capability: "12.0", driver: "580.95.05" }
+    ram_gb: 96
+    disk_free_gb: 2000
+    os: linux
+    os_version: Ubuntu 24.04
+    arch: x86_64
+    expect: 32gb+
+
+  old-driver-rtx2070-8gb:
+    accelerator: cuda
+    gpus:
+      - { vendor: nvidia, name: NVIDIA GeForce RTX 2070, vram_gb: 8.0, compute_capability: "7.5", driver: "470.256.02" }
+    ram_gb: 16
+    disk_free_gb: 90
+    os: linux
+    os_version: Ubuntu 20.04
+    arch: x86_64
+    expect: 8gb
+
+  rx7900xtx-rocm-24gb:
+    accelerator: rocm
+    gpus:
+      - { vendor: amd, name: AMD Radeon RX 7900 XTX, vram_gb: 24.0 }
+    ram_gb: 64
+    disk_free_gb: 800
+    os: linux
+    os_version: Ubuntu 24.04
+    arch: x86_64
+    expect: 24gb
+
+  rx7800xt-vulkan-16gb:
+    # Windows without ROCm: Vulkan engines only (stable-diffusion.cpp, M3.8).
+    accelerator: vulkan
+    gpus:
+      - { vendor: amd, name: AMD Radeon RX 7800 XT, vram_gb: 16.0 }
+    ram_gb: 32
+    disk_free_gb: 600
+    os: windows
+    os_version: Windows 11
+    arch: AMD64
+    expect: 16gb
+
+  arc-a770-vulkan-16gb:
+    accelerator: vulkan
+    gpus:
+      - { vendor: intel, name: Intel Arc A770, vram_gb: 16.0 }
+    ram_gb: 32
+    disk_free_gb: 350
+    os: windows
+    os_version: Windows 11
+    arch: AMD64
+    expect: 16gb
+
+  m1-8gb:
+    accelerator: mps
+    unified_memory: true
+    gpus:
+      - { vendor: apple, name: Apple M1, discrete: false }
+    ram_gb: 8
+    disk_free_gb: 60
+    os: macos
+    os_version: macOS 15
+    arch: arm64
+    expect: apple-8gb
+
+  m3-pro-18gb:
+    accelerator: mps
+    unified_memory: true
+    gpus:
+      - { vendor: apple, name: Apple M3 Pro, discrete: false }
+    ram_gb: 18
+    disk_free_gb: 250
+    os: macos
+    os_version: macOS 26
+    arch: arm64
+    expect: apple-16gb
+
+  m4-pro-24gb:
+    accelerator: mps
+    unified_memory: true
+    gpus:
+      - { vendor: apple, name: Apple M4 Pro, discrete: false }
+    ram_gb: 24
+    disk_free_gb: 400
+    os: macos
+    os_version: macOS 26
+    arch: arm64
+    expect: apple-24gb
+
+  m3-max-36gb:
+    accelerator: mps
+    unified_memory: true
+    gpus:
+      - { vendor: apple, name: Apple M3 Max, discrete: false }
+    ram_gb: 36
+    disk_free_gb: 700
+    os: macos
+    os_version: macOS 26
+    arch: arm64
+    expect: apple-32gb
+
+  m4-max-48gb:
+    accelerator: mps
+    unified_memory: true
+    gpus:
+      - { vendor: apple, name: Apple M4 Max, discrete: false }
+    ram_gb: 48
+    disk_free_gb: 900
+    os: macos
+    os_version: macOS 26
+    arch: arm64
+    expect: apple-48gb
+
+  m2-ultra-128gb:
+    accelerator: mps
+    unified_memory: true
+    gpus:
+      - { vendor: apple, name: Apple M2 Ultra, discrete: false }
+    ram_gb: 128
+    disk_free_gb: 3000
+    os: macos
+    os_version: macOS 15
+    arch: arm64
+    expect: apple-64gb+
+
+  intel-mac-16gb:
+    # Intel Macs have no accelerated path for the local engines.
+    accelerator: cpu
+    gpus:
+      - { vendor: intel, name: Intel Iris Plus Graphics, discrete: false }
+    ram_gb: 16
+    disk_free_gb: 200
+    os: macos
+    os_version: macOS 13
+    arch: x86_64
+    expect: cpu

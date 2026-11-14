@@ -171,6 +171,7 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
   source.addEventListener("settings.updated", (event) => {
     queryClient.setQueryData<AppSettings>(SETTINGS_KEY, parse<AppSettings>(event as MessageEvent<string>));
     void refresh(queryClient, { queryKey: ["get", "/api/llm"] }); // model choices live in settings
+    void refresh(queryClient, { queryKey: ["get", "/api/hardware"] }); // the tier setting
   });
 
   source.addEventListener("resync", () => {

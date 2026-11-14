@@ -95,6 +95,27 @@
             "title": "Describe Library",
             "type": "boolean"
           },
+          "hardware_tier": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "cpu",
+              "6gb",
+              "8gb",
+              "12gb",
+              "16gb",
+              "24gb",
+              "32gb+",
+              "apple-8gb",
+              "apple-16gb",
+              "apple-24gb",
+              "apple-32gb",
+              "apple-48gb",
+              "apple-64gb+"
+            ],
+            "title": "Hardware Tier",
+            "type": "string"
+          },
           "language": {
             "default": "en",
             "maxLength": 16,
@@ -176,7 +197,8 @@
           "llm_prompt_help",
           "llm_captions",
           "llm_director",
-          "describe_library"
+          "describe_library",
+          "hardware_tier"
         ],
         "title": "AppSettings",
         "type": "object"
@@ -195,6 +217,33 @@
               }
             ],
             "title": "Describe Library"
+          },
+          "hardware_tier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "cpu",
+                  "6gb",
+                  "8gb",
+                  "12gb",
+                  "16gb",
+                  "24gb",
+                  "32gb+",
+                  "apple-8gb",
+                  "apple-16gb",
+                  "apple-24gb",
+                  "apple-32gb",
+                  "apple-48gb",
+                  "apple-64gb+"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hardware Tier"
           },
           "language": {
             "anyOf": [
@@ -2331,6 +2380,73 @@
         "title": "FrameRequest",
         "type": "object"
       },
+      "GPU": {
+        "properties": {
+          "compute_capability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Capability"
+          },
+          "discrete": {
+            "default": true,
+            "title": "Discrete",
+            "type": "boolean"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "fp8": {
+            "default": false,
+            "title": "Fp8",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "vendor": {
+            "enum": [
+              "nvidia",
+              "amd",
+              "intel",
+              "apple",
+              "other"
+            ],
+            "title": "Vendor",
+            "type": "string"
+          },
+          "vram_gb": {
+            "default": 0.0,
+            "title": "Vram Gb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "vendor",
+          "name",
+          "vram_gb",
+          "compute_capability",
+          "fp8",
+          "driver",
+          "discrete"
+        ],
+        "title": "GPU",
+        "type": "object"
+      },
       "GenerationCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3103,6 +3219,216 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HardwareProfile": {
+        "properties": {
+          "accelerator": {
+            "enum": [
+              "cuda",
+              "rocm",
+              "mps",
+              "vulkan",
+              "cpu"
+            ],
+            "title": "Accelerator",
+            "type": "string"
+          },
+          "arch": {
+            "default": "",
+            "title": "Arch",
+            "type": "string"
+          },
+          "detected_tier": {
+            "enum": [
+              "cpu",
+              "6gb",
+              "8gb",
+              "12gb",
+              "16gb",
+              "24gb",
+              "32gb+",
+              "apple-8gb",
+              "apple-16gb",
+              "apple-24gb",
+              "apple-32gb",
+              "apple-48gb",
+              "apple-64gb+"
+            ],
+            "title": "Detected Tier",
+            "type": "string"
+          },
+          "disk_free_gb": {
+            "title": "Disk Free Gb",
+            "type": "number"
+          },
+          "driver_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Ok"
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GPU"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpus": {
+            "items": {
+              "$ref": "#/components/schemas/GPU"
+            },
+            "title": "Gpus",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "os": {
+            "enum": [
+              "linux",
+              "windows",
+              "macos",
+              "other"
+            ],
+            "title": "Os",
+            "type": "string"
+          },
+          "os_version": {
+            "default": "",
+            "title": "Os Version",
+            "type": "string"
+          },
+          "ram_gb": {
+            "title": "Ram Gb",
+            "type": "number"
+          },
+          "source": {
+            "default": "detected",
+            "title": "Source",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "tier": {
+            "enum": [
+              "cpu",
+              "6gb",
+              "8gb",
+              "12gb",
+              "16gb",
+              "24gb",
+              "32gb+",
+              "apple-8gb",
+              "apple-16gb",
+              "apple-24gb",
+              "apple-32gb",
+              "apple-48gb",
+              "apple-64gb+"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "tier_overridden": {
+            "default": false,
+            "title": "Tier Overridden",
+            "type": "boolean"
+          },
+          "unified_memory": {
+            "default": false,
+            "title": "Unified Memory",
+            "type": "boolean"
+          },
+          "vram_gb": {
+            "default": 0.0,
+            "title": "Vram Gb",
+            "type": "number"
+          },
+          "wsl": {
+            "default": false,
+            "title": "Wsl",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accelerator",
+          "gpu",
+          "gpus",
+          "vram_gb",
+          "unified_memory",
+          "ram_gb",
+          "disk_free_gb",
+          "os",
+          "os_version",
+          "arch",
+          "wsl",
+          "driver_ok",
+          "notes",
+          "detected_tier",
+          "tier",
+          "tier_overridden",
+          "tags",
+          "source"
+        ],
+        "title": "HardwareProfile",
+        "type": "object"
+      },
+      "HardwareReport": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/HardwareProfile"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "enum": [
+                "cpu",
+                "6gb",
+                "8gb",
+                "12gb",
+                "16gb",
+                "24gb",
+                "32gb+",
+                "apple-8gb",
+                "apple-16gb",
+                "apple-24gb",
+                "apple-32gb",
+                "apple-48gb",
+                "apple-64gb+"
+              ],
+              "type": "string"
+            },
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "tiers",
+          "simulated"
+        ],
+        "title": "HardwareReport",
         "type": "object"
       },
       "Health": {
@@ -10512,6 +10838,50 @@
         "summary": "Retry Generation",
         "tags": [
           "generations"
+        ]
+      }
+    },
+    "/api/hardware": {
+      "get": {
+        "description": "The machine as the local models see it: accelerator, GPU, memory, disk,\nOS and the tier variants are chosen for. ``refresh`` reads it again.",
+        "operationId": "hardware",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HardwareReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hardware",
+        "tags": [
+          "hardware"
         ]
       }
     },

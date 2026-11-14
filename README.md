@@ -122,6 +122,11 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   settings (at the clip's aspect ratio); choose one (and an end frame, where the model takes one)
   and Animate makes the clip from it with the same settings. Each clip is checked to open on its
   keyframe and close on its end frame; a finished clip can be extended from its last frame.
+- **Your machine** (M3.1): Settings › Machine shows what local models will run on (NVIDIA CUDA,
+  AMD ROCm, Apple Metal, Vulkan or the CPU), the GPU's memory, compute capability and driver, RAM,
+  free disk and the tier models are chosen for (`cpu`, `6gb` … `32gb+`, `apple-8gb` …
+  `apple-64gb+`), which can be set by hand. `framestudio hardware` prints the same; the setup
+  wizard and model downloads build on it next.
 - **Test doubles ship with the product** (D8): the mock engine, a hosted "Mock cloud" model,
   fake local and remote jobs, a scripted fake LLM, and offline key checks
   (`FRAMESTUDIO_FAKE_PROVIDERS=1`, where keys starting `fs-test-ok` pass).

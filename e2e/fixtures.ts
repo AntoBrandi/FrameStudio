@@ -43,9 +43,15 @@ export async function waitForHealth(url: string, timeoutMs = 60_000, alive = () 
   throw new Error(`backend at ${url} did not start`);
 }
 
-/** Test backends keep keys in their own data folder (never the OS keyring)
- * and answer provider key checks with the built-in fake (no network). */
-const TEST_ENV = { FRAMESTUDIO_SECRETS: "file", FRAMESTUDIO_FAKE_PROVIDERS: "1" };
+/** Test backends keep keys in their own data folder (never the OS keyring),
+ * answer provider key checks with the built-in fake (no network), and report
+ * a fixed simulated machine (M3.1), so no test depends on the computer
+ * running it. */
+const TEST_ENV = {
+  FRAMESTUDIO_SECRETS: "file",
+  FRAMESTUDIO_FAKE_PROVIDERS: "1",
+  FRAMESTUDIO_FAKE_HW: "desktop-rtx4060-8gb",
+};
 
 export async function startBackend(
   extraEnv: Record<string, string> = {},

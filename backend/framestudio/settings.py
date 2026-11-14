@@ -13,6 +13,11 @@ from framestudio.db.session import Database
 #: A language model as "provider/model-id"; empty means automatic (or, for a
 #: task, the default model).
 ModelChoice = Annotated[str, Field(max_length=160, pattern=r"^$|^[a-z0-9-]+/[A-Za-z0-9._:/-]+$")]
+#: "auto" or a hardware tier (``framestudio.hardware.TIERS``).
+TierChoice = Literal[
+    "auto", "cpu", "6gb", "8gb", "12gb", "16gb", "24gb", "32gb+",
+    "apple-8gb", "apple-16gb", "apple-24gb", "apple-32gb", "apple-48gb", "apple-64gb+",
+]  # fmt: skip
 
 
 class AppSettings(BaseModel):
@@ -37,6 +42,9 @@ class AppSettings(BaseModel):
     llm_director: ModelChoice = ""
     #: Describe new images outside projects with the captions model (M2.6).
     describe_library: bool = False
+    #: The hardware tier local models are chosen for (M3.1): "auto" uses the
+    #: detected one.
+    hardware_tier: TierChoice = "auto"
 
 
 class AppSettingsPatch(BaseModel):
@@ -55,6 +63,7 @@ class AppSettingsPatch(BaseModel):
     llm_captions: ModelChoice | None = None
     llm_director: ModelChoice | None = None
     describe_library: bool | None = None
+    hardware_tier: TierChoice | None = None
 
 
 class SettingsStore:

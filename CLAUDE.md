@@ -171,6 +171,16 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   (push-in, fade), so offline Auto routes start frames to it. UI: `features/shots/` (`KeyframeFirst`
   in the video composer, `ShotsTray`/`ShotCard` on the Video page and in a workspace); the viewer's
   "Extend from last frame".
+- Hardware (M3.1): `framestudio/hardware/` — `HardwareProfile` and tiers in `__init__.py` (GPU tiers
+  by dedicated memory with bounds below nominal sizes, Apple tiers by unified memory, tags `rocm`/
+  `vulkan`/`apple-unified`, NVIDIA driver floor, `with_tier` for the `hardware_tier` setting);
+  `detect.py` reads the machine without PyTorch (nvidia-smi, sysfs, the Windows registry, sysctl;
+  PCI inventory adapted from VoiceStudio; never raises); `simulated.yaml` holds the simulated
+  machines with the tier each must land in; `service.py` caches detection (`services.hardware`).
+  `FRAMESTUDIO_FAKE_HW` = a simulated name or an exported profile JSON; E2E backends always run as
+  `desktop-rtx4060-8gb`. `GET /api/hardware`, `framestudio hardware [--json]`, Settings › Machine
+  (`features/hardware/`). Detection smoke on a real machine:
+  `FRAMESTUDIO_EXPECT_TIER=6gb uv run pytest tests/test_hardware.py -k smoke`.
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

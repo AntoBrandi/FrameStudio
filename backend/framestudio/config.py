@@ -60,6 +60,9 @@ class Config(BaseSettings):
     #: Answer provider calls with a built-in fake instead of the network (E2E
     #: tests and offline demos). Keys starting ``fs-test-ok`` are accepted.
     fake_providers: bool = False
+    #: Report a simulated machine instead of reading the hardware (M3.1): a
+    #: name from ``hardware/simulated.yaml`` or a profile JSON file.
+    fake_hw: str | None = None
 
     @field_validator("allowed_origins", "allowed_hosts", mode="before")
     @classmethod

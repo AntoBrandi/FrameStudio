@@ -203,6 +203,72 @@ def cmd_previews(args: argparse.Namespace) -> int:
     return 0
 
 
+def describe_profile(profile: object) -> str:
+    """A few lines about a hardware profile, for people."""
+    from framestudio.hardware import HardwareProfile
+
+    assert isinstance(profile, HardwareProfile)
+    lines = []
+    if profile.gpu is not None:
+        gpu = profile.gpu
+        details = [profile.accelerator.upper()]
+        details.append(
+            f"{profile.vram_gb:g} GB unified" if profile.unified_memory else f"{gpu.vram_gb:g} GB"
+        )
+        if gpu.compute_capability:
+            details.append(f"compute {gpu.compute_capability}")
+        if gpu.fp8:
+            details.append("FP8")
+        if gpu.driver:
+            ok = {True: "", False: " (too old)", None: ""}[profile.driver_ok]
+            details.append(f"driver {gpu.driver}{ok}")
+        lines.append(f"GPU:     {gpu.name} · {' · '.join(details)}")
+    else:
+        lines.append("GPU:     none the local engines can use (CPU only)")
+    for other in profile.gpus:
+        if other is not profile.gpu and other != profile.gpu:
+            lines.append(f"         also {other.name} (not used)")
+    system = f"{profile.os_version or profile.os} ({profile.arch})" + (
+        " under WSL" if profile.wsl else ""
+    )
+    lines += [
+        f"RAM:     {profile.ram_gb:g} GB",
+        f"Disk:    {profile.disk_free_gb:g} GB free for models",
+        f"System:  {system}",
+    ]
+    tier = profile.tier + (
+        f" (set by hand; detected {profile.detected_tier})" if profile.tier_overridden else ""
+    )
+    lines.append(f"Tier:    {tier} · tags {', '.join(profile.tags)}")
+    if profile.source != "detected":
+        lines.append(f"Source:  simulated ({profile.source})")
+    lines += [f"Note:    {note}" for note in profile.notes]
+    return "\n".join(lines)
+
+
+def cmd_hardware(args: argparse.Namespace) -> int:
+    from framestudio.config import Config
+    from framestudio.db import migrate
+    from framestudio.db.session import Database
+    from framestudio.hardware.service import HardwareService, UnknownProfileError
+    from framestudio.paths import DataPaths
+    from framestudio.settings import SettingsStore
+
+    _apply_env(args)
+    config = Config()
+    paths = DataPaths(config.data_dir).ensure()
+    db = Database(paths.database)
+    migrate.upgrade(db)
+    try:
+        service = HardwareService(paths.root, SettingsStore(db), config.fake_hw)
+    except UnknownProfileError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    profile = service.profile()
+    print(profile.model_dump_json(indent=2) if args.json else describe_profile(profile))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
@@ -252,6 +318,11 @@ def main(argv: list[str] | None = None) -> int:
     previews.add_argument("--data-dir")
     previews.add_argument("--port", type=int)
     previews.set_defaults(func=cmd_previews)
+
+    hardware = sub.add_parser("hardware", help="show this machine's profile and tier (M3.1)")
+    hardware.add_argument("--json", action="store_true", help="the full profile as JSON")
+    hardware.add_argument("--data-dir")
+    hardware.set_defaults(func=cmd_hardware)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

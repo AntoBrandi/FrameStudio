@@ -21,6 +21,7 @@ from framestudio.api import (
     cinema_api,
     connections_api,
     elements_api,
+    hardware_api,
     jobs,
     library,
     llm_api,
@@ -39,6 +40,7 @@ from framestudio.db import migrate
 from framestudio.db.session import Database
 from framestudio.events import EventBus
 from framestudio.generation import GenerateHostedJob, GenerateJob, GenerateRemoteJob
+from framestudio.hardware.service import HardwareService
 from framestudio.jobs.base import JobKind
 from framestudio.jobs.fake import FakeRemoteJob, FakeSleepJob
 from framestudio.jobs.queue import JobQueue
@@ -163,6 +165,7 @@ def create_app(
         }
     )
     services.catalog = catalog if catalog is not None else load_catalog(user_dir=paths.user_catalog)
+    services.hardware = HardwareService(paths.root, settings, config.fake_hw)
     services.vault = open_vault(paths.key_file, config.secrets)
     services.usage = UsageLedger(services)
     services.connections = Connections(services)
@@ -223,6 +226,7 @@ def create_app(
         prompts_api.router,
         cinema_api.router,
         shots_api.router,
+        hardware_api.router,
     ):
         app.include_router(router)
     mount_ui(app, config.resolved_ui_dist())
