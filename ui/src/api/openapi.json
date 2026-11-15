@@ -7741,6 +7741,99 @@
         "title": "TextToken",
         "type": "object"
       },
+      "TimeEstimate": {
+        "properties": {
+          "basis": {
+            "enum": [
+              "this_machine",
+              "this_tier",
+              "other_tier",
+              "other_variant"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "frames": {
+            "title": "Frames",
+            "type": "integer"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "measured_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured On"
+          },
+          "measured_tier": {
+            "enum": [
+              "cpu",
+              "6gb",
+              "8gb",
+              "12gb",
+              "16gb",
+              "24gb",
+              "32gb+",
+              "apple-8gb",
+              "apple-16gb",
+              "apple-24gb",
+              "apple-32gb",
+              "apple-48gb",
+              "apple-64gb+"
+            ],
+            "title": "Measured Tier",
+            "type": "string"
+          },
+          "measured_variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Variant"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds",
+          "basis",
+          "measured_on",
+          "measured_tier",
+          "measured_variant",
+          "width",
+          "height",
+          "frames",
+          "steps",
+          "note"
+        ],
+        "title": "TimeEstimate",
+        "type": "object"
+      },
       "ToolStatus": {
         "properties": {
           "ffmpeg": {
@@ -7937,6 +8030,16 @@
             "title": "Curated",
             "type": "boolean"
           },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fit": {
             "$ref": "#/components/schemas/Fit"
           },
@@ -7947,6 +8050,13 @@
           "variant_id": {
             "title": "Variant Id",
             "type": "string"
+          },
+          "verified_on": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedOn"
+            },
+            "title": "Verified On",
+            "type": "array"
           }
         },
         "required": [
@@ -7954,9 +8064,67 @@
           "label",
           "fit",
           "bytes",
-          "curated"
+          "curated",
+          "verified_on",
+          "estimate"
         ],
         "title": "VariantFit",
+        "type": "object"
+      },
+      "VerifiedOn": {
+        "description": "A hardware report in which the variant ran.",
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu"
+          },
+          "here": {
+            "title": "Here",
+            "type": "boolean"
+          },
+          "report": {
+            "title": "Report",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "cpu",
+              "6gb",
+              "8gb",
+              "12gb",
+              "16gb",
+              "24gb",
+              "32gb+",
+              "apple-8gb",
+              "apple-16gb",
+              "apple-24gb",
+              "apple-32gb",
+              "apple-48gb",
+              "apple-64gb+"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report",
+          "gpu",
+          "tier",
+          "date",
+          "here"
+        ],
+        "title": "VerifiedOn",
         "type": "object"
       },
       "VocabOut": {

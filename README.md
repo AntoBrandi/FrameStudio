@@ -154,6 +154,14 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   results; on the RTX 3060 Laptop, Comfy-Org's INT8 Z-Image makes a 1024×1024 still in 13 s,
   twice as fast as GGUF. A clip drafted locally can be finished with a hosted model in one click
   (Finish, in the viewer): its first frame, prompt and cinema settings go to Seedance.
+- **Measured estimates** (M3.7): `framestudio smoke` runs every variant suggested for your
+  machine's tier and writes a hardware report (`hw-reports/`, one per GPU and tier; see its
+  README to contribute one). Variants then show where they were verified ("Verified on 6 GB GPU")
+  and how long the model's default generation takes here ("~13 s a picture"), and the composer's
+  estimate for a local model is scaled from the closest measurement to the size, length and steps
+  asked for, including the model's load and the engine's start when needed. On the RTX 3060
+  Laptop, Wan 2.2's time per step grows 2.8× from 480p to 720p for 2.3× the pixels (a 2-second
+  clip: 2 minutes at 480p, 5.6 at 720p); tiers without a report get times scaled from one that has.
 - **First-run setup** (M3.5): a fresh installation opens a short wizard: what stays private, what
   this machine can run (with fixes for what holds it back), local, hosted or both, the model packs
   for its tier (sizes, licenses, a variant per model), provider keys, background downloads and a

@@ -159,7 +159,7 @@ class ModelLibrary:
         installs = self.installs()
         accepted = self.accepted_licenses()
         out = []
-        for choice in all_models(self.catalog, profile):
+        for choice in all_models(self.catalog, profile, self._services.timings):
             mine = {i.variant_id: i for i in installs if i.model_id == choice.model_id}
             out.append(
                 LibraryModel(

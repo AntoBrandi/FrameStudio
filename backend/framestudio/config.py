@@ -69,6 +69,9 @@ class Config(BaseSettings):
     #: Start with first-run setup done (M3.5), as for E2E backends that test
     #: other pages; a fresh data folder otherwise opens the setup wizard.
     skip_setup: bool = False
+    #: Hardware reports to read instead of the committed ones and the format
+    #: benchmark (M3.7; tests use a folder of their own).
+    hw_reports: Path | None = None
 
     @field_validator("allowed_origins", "allowed_hosts", mode="before")
     @classmethod

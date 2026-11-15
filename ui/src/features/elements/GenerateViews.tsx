@@ -8,6 +8,7 @@ import { GENERATIONS_KEY, upsertById } from "@/api/events";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { inputClass } from "@/components/ui/misc";
+import { durationText } from "@/lib/duration";
 import { cn } from "@/lib/utils";
 import type { ElementOut } from "./api";
 
@@ -172,7 +173,7 @@ export function GenerateViews({
                 ? [
                     t("generators.count", { count: estimate.views }),
                     estimate.cost_usd != null ? t("composer.cost", { cost: estimate.cost_usd.toFixed(2) }) : null,
-                    estimate.seconds != null ? t("composer.seconds", { seconds: Math.round(estimate.seconds) }) : null,
+                    estimate.seconds != null ? durationText(t, estimate.seconds) : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")

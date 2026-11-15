@@ -129,6 +129,9 @@ class TierFloor(BaseModel):
     vram_gb: float = 0
     ram_gb: float = 0
     unified_gb: float = 0
+    #: A typical GPU of the tier next to the RTX 3060 Laptop (6gb = 1): only
+    #: scales timings measured on another tier (M3.7).
+    speed: float = Field(gt=0)
 
 
 class LocalCatalog(BaseModel):

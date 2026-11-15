@@ -12,6 +12,8 @@ import { CONNECTIONS_KEY, ConnectionCard } from "@/features/connections/Connecti
 import { HARDWARE_KEY, memoryLabel } from "@/features/hardware/MachineSection";
 import { FitBadge, gigabytes, RECOMMENDATIONS_KEY } from "@/features/hardware/Recommendations";
 import { useJobs } from "@/features/jobs/JobTray";
+import { TimeChip, VerifiedBadge } from "@/features/local-models/VariantFacts";
+import { durationText } from "@/lib/duration";
 import { cn } from "@/lib/utils";
 
 type Recommendation = Schemas["Recommendation"];
@@ -367,6 +369,17 @@ function ModeStep({
   );
 }
 
+/** The chosen variant's verified-on badge and time estimate (M3.7). */
+function VariantFacts({ model, chosen }: { model: Schemas["ModelChoice"]; chosen: string | undefined }) {
+  const variant = model.variants.find((v) => v.variant_id === (chosen ?? model.variant.variant_id)) ?? model.variant;
+  return (
+    <span className="flex items-center gap-2" data-testid={`setup-variant-facts-${model.model_id}`}>
+      <VerifiedBadge verified={variant.verified_on} />
+      <TimeChip estimate={variant.estimate} />
+    </span>
+  );
+}
+
 function ModelsStep({
   advice,
   packs,
@@ -451,10 +464,19 @@ function ModelsStep({
                       >
                         {m.variants.map((v) => (
                           <option key={v.variant_id} value={v.variant_id}>
-                            {v.label} · {gigabytes(v.bytes)} · {t(`setup.ratings.${v.fit.rating}`)}
+                            {[
+                              v.label,
+                              gigabytes(v.bytes),
+                              t(`setup.ratings.${v.fit.rating}`),
+                              v.estimate ? durationText(t, v.estimate.seconds) : null,
+                              v.verified_on.some((seen) => seen.here) ? t("wizard.models.verified") : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </option>
                         ))}
                       </select>
+                      <VariantFacts model={m} chosen={variants[m.model_id]} />
                       {m.license.accept ? <span className="text-xs text-tungsten">{m.license.name}</span> : null}
                     </div>
                   ))

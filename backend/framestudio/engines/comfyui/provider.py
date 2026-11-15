@@ -8,17 +8,23 @@ from typing import TYPE_CHECKING, Any
 
 from framestudio.catalog import ModelSpec
 from framestudio.engines.base import EngineRun
-from framestudio.engines.comfyui.binding import bind, placeholders, size_for, video_size_for
+from framestudio.engines.comfyui.binding import (
+    FPS,
+    bind,
+    frames_for,
+    placeholders,
+    size_for,
+    video_size_for,
+)
 from framestudio.engines.comfyui.engine import ComfyEngine, OutOfMemory
 from framestudio.local_models.fit import RANK, rate, rated_profile
+from framestudio.local_models.timings import shape_for
 from framestudio.providers.base import Estimate, GenerationOutput, GenerationRequest, ProviderError
 
 if TYPE_CHECKING:
     from framestudio.jobs.base import JobContext
     from framestudio.services import Services
 
-#: Frames per second of local video models (Wan 2.2 and LTX-2 run at 24).
-FPS = 24
 #: The negative prompt a template's model was published with, used when the
 #: request brings none (Wan's is its official one, in Chinese).
 NEGATIVE_DEFAULTS = {
@@ -98,21 +104,40 @@ class ComfyProvider:
     async def estimate(
         self, spec: ModelSpec, request: GenerationRequest, batch: int = 1
     ) -> Estimate:
-        # Measured timings per machine replace this in M3.7.
-        params = request.params
-        steps = int(params.get("steps", 8))
-        if request.mode == "video":
-            width, height = video_size_for(params.get("resolution"), params.get("aspect"))
-            frames = max(1, int(params.get("duration", 2))) * FPS + 1
-            per_step = 2.5 * (width * height * frames) / (832 * 480 * 49)
-        else:
-            width, height = size_for(str(params.get("aspect", "1:1")))
-            per_step = 2.5 * (width * height) / (1024 * 1024)
+        """Measured timings for this machine (M3.7: the hardware reports and
+        the format benchmark), with the model's load time when the engine
+        does not hold it; a rough rule when nothing of the model was measured."""
+        shape = shape_for(spec, request.mode, request.params)
+        variant = self._installed_variant(spec) or self._curated_variant(spec)
+        if spec.local_model and variant:
+            state = self.engine.state()
+            measured = self._services.timings.estimate(
+                spec.local_model,
+                variant,
+                shape,
+                self._services.hardware.profile(),
+                count=batch,
+                loaded=state.loaded == f"{spec.local_model}/{variant}",
+                running=state.status == "running",
+            )
+            if measured is not None:
+                return Estimate(cost_usd=None, seconds=measured.seconds, notes=measured.note)
+        # 2.5 s a step at 1024² (or at 480p and 49 frames), the 6 GB laptop's order.
+        reference = 832 * 480 * 49 if shape.mode == "video" else 1024 * 1024
+        per_step = 2.5 * shape.work / reference
         return Estimate(
             cost_usd=None,
-            seconds=round(steps * per_step * batch, 1),
-            notes="Estimate until measured on this machine.",
+            seconds=round(shape.steps * per_step * batch, 1),
+            notes="A rough guess: this model has not been measured yet.",
         )
+
+    def _curated_variant(self, spec: ModelSpec) -> str | None:
+        """The variant setup would download for this tier."""
+        model = self._services.local_catalog.models.get(spec.local_model or "")
+        if model is None:
+            return None
+        tier = self._services.hardware.profile().tier
+        return next((v for v, entry in model.variants.items() if tier in entry.curated_on), None)
 
     def values(
         self,
@@ -136,10 +161,11 @@ class ComfyProvider:
         params = request.params
         if request.mode == "video":
             width, height = video_size_for(params.get("resolution"), params.get("aspect"))
-            seconds = max(1, int(params.get("duration", 2)))
-            # 24 frames a second plus the first: 4k+1 (Wan) and 8k+1 (LTX).
             values.update(
-                length=seconds * FPS + 1, fps=FPS, half_width=width // 2, half_height=height // 2
+                length=frames_for(params.get("duration", 2)),
+                fps=FPS,
+                half_width=width // 2,
+                half_height=height // 2,
             )
         else:
             width, height = size_for(str(params.get("aspect", "1:1")))

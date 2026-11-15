@@ -19,6 +19,8 @@ function variant(id: string, rating: Schemas["Fit"]["rating"] = "fits"): Library
     fit: { rating, engine: "comfyui", on_cpu: false, reason: "Fits in GPU memory." },
     bytes: 9_820_000_000,
     curated: id === "q4",
+    verified_on: [],
+    estimate: null,
   };
 }
 
@@ -113,6 +115,52 @@ describe("model library", () => {
     );
     await user.click(screen.getByTestId("commercial-only"));
     expect(screen.getAllByTestId("library-model")).toHaveLength(1);
+  });
+
+  it("shows where a variant was verified and how long it takes here (M3.7)", async () => {
+    const timed = model("free", "yes");
+    const estimate = (seconds: number, basis: Schemas["TimeEstimate"]["basis"], frames = 1) => ({
+      seconds,
+      basis,
+      measured_on: "NVIDIA GeForce RTX 3060 Laptop GPU",
+      measured_tier: "6gb" as const,
+      measured_variant: null,
+      width: frames > 1 ? 832 : 1024,
+      height: frames > 1 ? 480 : 1024,
+      frames,
+      steps: frames > 1 ? 20 : 8,
+      note: basis === "this_machine" ? "Measured on this machine." : "Scaled from RTX 3060 Laptop (6 GB GPU).",
+    });
+    timed.variants = [
+      {
+        ...variant("q4"),
+        verified_on: [
+          {
+            report: "rtx-3060-laptop-gpu-6gb",
+            gpu: "NVIDIA GeForce RTX 3060 Laptop GPU",
+            tier: "6gb",
+            date: "2026-11-15",
+            here: true,
+          },
+        ],
+        estimate: estimate(13.2, "this_machine"),
+      },
+      { ...variant("bf16"), estimate: estimate(185, "other_tier", 49) },
+    ];
+    mockApi({ "GET /api/local-models": [timed] });
+    render(<Harness />);
+    await screen.findAllByTestId("library-model");
+    const badge = within(row("free/q4")).getByTestId("variant-verified");
+    expect(badge).toHaveTextContent("Verified on 6 GB GPU");
+    expect(badge).toHaveAttribute("data-here", "true");
+    expect(badge.title).toContain("Ran on NVIDIA GeForce RTX 3060 Laptop GPU (6 GB GPU)");
+    const time = within(row("free/q4")).getByTestId("variant-time");
+    expect(time).toHaveTextContent("~13 s a picture");
+    expect(time.title).toBe("1024×1024, 8 steps. Measured on this machine.");
+    const clip = within(row("free/bf16")).getByTestId("variant-time");
+    expect(clip).toHaveTextContent("~3 min a clip");
+    expect(clip.title).toContain("832×480, 2 s, 20 steps.");
+    expect(within(row("free/bf16")).queryByTestId("variant-verified")).toBeNull();
   });
 
   it("applies install events to the cached list", () => {

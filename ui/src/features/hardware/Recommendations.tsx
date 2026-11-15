@@ -1,6 +1,7 @@
 import { CheckCircle2, Circle, ExternalLink, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $api, type Schemas } from "@/api/client";
+import { TimeChip, VerifiedBadge } from "@/features/local-models/VariantFacts";
 import { cn } from "@/lib/utils";
 
 type Recommendation = Schemas["Recommendation"];
@@ -45,6 +46,8 @@ function ModelLine({ choice }: { choice: ModelChoice }) {
       <span className="font-medium">{choice.name}</span>
       <span className="font-mono text-[11px] text-muted">{choice.variant.label}</span>
       <FitBadge rating={choice.variant.fit.rating} reason={choice.variant.fit.reason} />
+      <VerifiedBadge verified={choice.variant.verified_on} />
+      <TimeChip estimate={choice.variant.estimate} />
       {license.commercial !== "yes" ? (
         <a
           href={license.url ?? undefined}

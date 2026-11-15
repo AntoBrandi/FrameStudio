@@ -17,6 +17,8 @@ function choice(id: string, name: string, rating: Schemas["Fit"]["rating"], comm
     fit: { rating, engine: "comfyui", on_cpu: false, reason: `${name} reason` },
     bytes: 9_820_000_000,
     curated: rating === "fits",
+    verified_on: [],
+    estimate: null,
   } as ModelChoice["variant"];
   return {
     model_id: id,

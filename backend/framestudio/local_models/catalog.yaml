@@ -13,21 +13,26 @@
 #   ram_gb           system RAM needed at all; offload_ram_gb when offloading
 #   accelerators     where it runs on a GPU; experimental_on: not verified yet
 #   cpu              yes (tools), experimental (slow), no
+#
+# A tier floor's speed is how fast a typical GPU of the tier runs diffusion
+# models next to the RTX 3060 Laptop (6gb = 1), from FP16 throughput. It only
+# scales timings measured on another tier (M3.7 estimates) until a report from
+# the tier itself exists in hw-reports/.
 
 tier_floors:
-  cpu: { accelerator: cpu, ram_gb: 8 }
-  6gb: { accelerator: cuda, vram_gb: 6, ram_gb: 16 }
-  8gb: { accelerator: cuda, vram_gb: 8, ram_gb: 16 }
-  12gb: { accelerator: cuda, vram_gb: 12, ram_gb: 32 }
-  16gb: { accelerator: cuda, vram_gb: 16, ram_gb: 32 }
-  24gb: { accelerator: cuda, vram_gb: 24, ram_gb: 32 }
-  32gb+: { accelerator: cuda, vram_gb: 32, ram_gb: 64 }
-  apple-8gb: { accelerator: mps, unified_gb: 8 }
-  apple-16gb: { accelerator: mps, unified_gb: 16 }
-  apple-24gb: { accelerator: mps, unified_gb: 24 }
-  apple-32gb: { accelerator: mps, unified_gb: 32 }
-  apple-48gb: { accelerator: mps, unified_gb: 48 }
-  apple-64gb+: { accelerator: mps, unified_gb: 64 }
+  cpu: { accelerator: cpu, ram_gb: 8, speed: 0.04 }
+  6gb: { accelerator: cuda, vram_gb: 6, ram_gb: 16, speed: 1 }
+  8gb: { accelerator: cuda, vram_gb: 8, ram_gb: 16, speed: 1.4 }
+  12gb: { accelerator: cuda, vram_gb: 12, ram_gb: 32, speed: 1.8 }
+  16gb: { accelerator: cuda, vram_gb: 16, ram_gb: 32, speed: 2.4 }
+  24gb: { accelerator: cuda, vram_gb: 24, ram_gb: 32, speed: 3.5 }
+  32gb+: { accelerator: cuda, vram_gb: 32, ram_gb: 64, speed: 5 }
+  apple-8gb: { accelerator: mps, unified_gb: 8, speed: 0.2 }
+  apple-16gb: { accelerator: mps, unified_gb: 16, speed: 0.25 }
+  apple-24gb: { accelerator: mps, unified_gb: 24, speed: 0.3 }
+  apple-32gb: { accelerator: mps, unified_gb: 32, speed: 0.5 }
+  apple-48gb: { accelerator: mps, unified_gb: 48, speed: 0.6 }
+  apple-64gb+: { accelerator: mps, unified_gb: 64, speed: 0.8 }
 
 licenses:
   apache-2.0: { name: Apache 2.0, commercial: "yes" }
@@ -124,7 +129,7 @@ models:
         label: BF16 (full precision)
         files: [zimage-turbo-bf16, qwen3-4b-bf16, zimage-vae]
         vram_gb: 16
-        vram_min_gb: 8
+        vram_min_gb: 6  # ran on the 6 GB laptop with Dynamic VRAM (M3.6: 24.8 s, 5.3 GB peak)
         ram_gb: 24
         offload_ram_gb: 32
         engines: [comfyui]

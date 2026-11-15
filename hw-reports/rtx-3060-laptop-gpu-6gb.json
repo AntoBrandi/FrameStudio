@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "id": "rtx-3060-laptop-gpu-6gb",
+  "date": "2026-11-15",
+  "source": "test-machine",
+  "machine": {
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "vendor": "nvidia",
+    "vram_gb": 6.0,
+    "compute_capability": "8.6",
+    "driver": "595.99.02",
+    "accelerator": "cuda",
+    "tier": "6gb",
+    "os": "Ubuntu 26.04.1 LTS",
+    "ram_gb": 37.5
+  },
+  "software": {
+    "framestudio": "0.1.0",
+    "engine": "comfyui",
+    "engine_version": "v0.45.0",
+    "torch": "2.14.1+cu130",
+    "python": "3.13.18"
+  },
+  "engine_start_s": 5.6,
+  "runs": [
+    {
+      "model": "z-image-turbo",
+      "local_model": "z-image-turbo",
+      "variant": "int8",
+      "mode": "image",
+      "settings": {
+        "aspect": "1:1",
+        "steps": 8
+      },
+      "width": 1024,
+      "height": 1024,
+      "frames": 1,
+      "steps": 8,
+      "runs": 2,
+      "cold_s": 15.8,
+      "warm_s": 13.2,
+      "step_s": 1.08,
+      "peak_vram_gb": 5.17,
+      "peak_ram_gb": 5.61,
+      "error": null
+    },
+    {
+      "model": "wan2.2-ti2v-5b",
+      "local_model": "wan2.2-ti2v-5b",
+      "variant": "fp8",
+      "mode": "video",
+      "settings": {
+        "aspect": "16:9",
+        "resolution": "480p",
+        "duration": 2,
+        "steps": 20
+      },
+      "width": 832,
+      "height": 480,
+      "frames": 49,
+      "steps": 20,
+      "runs": 2,
+      "cold_s": 120.7,
+      "warm_s": 119.9,
+      "step_s": 4.85,
+      "peak_vram_gb": 6.0,
+      "peak_ram_gb": 10.83,
+      "error": null
+    },
+    {
+      "model": "wan2.2-ti2v-5b",
+      "local_model": "wan2.2-ti2v-5b",
+      "variant": "fp8",
+      "mode": "video",
+      "settings": {
+        "aspect": "16:9",
+        "resolution": "720p",
+        "duration": 2,
+        "steps": 20
+      },
+      "width": 1280,
+      "height": 704,
+      "frames": 49,
+      "steps": 20,
+      "runs": 1,
+      "cold_s": null,
+      "warm_s": 336.3,
+      "step_s": 13.38,
+      "peak_vram_gb": 5.96,
+      "peak_ram_gb": 13.76,
+      "error": null
+    }
+  ],
+  "skipped": [
+    {
+      "local_model": "flux2-klein-4b",
+      "variant": "gguf-q4_k_m",
+      "reason": "Not downloaded on this machine."
+    },
+    {
+      "local_model": "sdxl-base",
+      "variant": "fp16",
+      "reason": "Not downloaded on this machine."
+    },
+    {
+      "local_model": "birefnet",
+      "variant": "default",
+      "reason": "No local workflow for it yet."
+    },
+    {
+      "local_model": "rife",
+      "variant": "default",
+      "reason": "No local workflow for it yet."
+    },
+    {
+      "local_model": "depth-anything-3-small",
+      "variant": "default",
+      "reason": "No local workflow for it yet."
+    },
+    {
+      "local_model": "realesrgan-x4",
+      "variant": "default",
+      "reason": "No local workflow for it yet."
+    },
+    {
+      "local_model": "gemma-4-e4b",
+      "variant": "gguf-q4_k_m",
+      "reason": "Runs on llama.cpp, which FrameStudio does not run yet."
+    },
+    {
+      "local_model": "qwen3-vl-4b",
+      "variant": "gguf-q4_k_m",
+      "reason": "Runs on llama.cpp, which FrameStudio does not run yet."
+    }
+  ]
+}

@@ -57,6 +57,7 @@ from framestudio.local_models import LocalCatalog
 from framestudio.local_models import local_catalog as load_local_catalog
 from framestudio.local_models.fake_hf import FakeHuggingFace
 from framestudio.local_models.library import DownloadJob, ModelLibrary, VerifyJob
+from framestudio.local_models.timings import load_timings
 from framestudio.media.store import MediaStore
 from framestudio.net import OutboundPolicy
 from framestudio.paths import DataPaths
@@ -179,6 +180,7 @@ def create_app(
     services.hardware = HardwareService(paths.root, settings, config.fake_hw)
     # The offline demo and tests add tiny test models that the fake Hub serves.
     services.local_catalog = local_catalog or load_local_catalog(test=config.fake_providers)
+    services.timings = load_timings(config, paths, services.catalog, services.local_catalog)
     services.vault = open_vault(paths.key_file, config.secrets)
     services.usage = UsageLedger(services)
     services.connections = Connections(services)

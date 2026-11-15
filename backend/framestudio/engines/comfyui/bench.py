@@ -35,6 +35,7 @@ from framestudio.catalog import ModelSpec, validate_params
 from framestudio.engines.base import EngineRun
 from framestudio.engines.comfyui.binding import bind
 from framestudio.jobs.base import JobContext
+from framestudio.local_models.reports import report_id
 from framestudio.providers.base import GenerationRequest, ProviderError
 
 if TYPE_CHECKING:
@@ -153,6 +154,73 @@ def _similarity(a: Path, b: Path) -> float:
         return round(sum(scores) / len(scores), 3)
 
 
+@dataclass
+class Timed:
+    seconds: float
+    #: Seconds per sampler step (None with fewer than two step reports).
+    step_s: float | None
+    output: Path
+
+
+async def timed_run(
+    services: Services,
+    engine: ComfyEngine,
+    provider: ComfyProvider,
+    spec: ModelSpec,
+    variant: str,
+    request: GenerationRequest,
+    prefix: str,
+) -> Timed:
+    """One generation on the running engine, timed (wall clock and steps)."""
+    assert spec.local_model is not None and spec.template is not None
+    marks: list[float] = []
+
+    def report(_job: str, _fraction: float, message: str | None) -> None:
+        if message and message.startswith("Step "):
+            marks.append(time.monotonic())
+
+    ctx = JobContext(f"bench-{variant}", {}, 1, services, report)
+    values = provider.values(spec, variant, request, prefix)
+    workflow = bind(spec.template, values, tiled_vae=engine.launch_plan().tiled_vae)
+    began = time.monotonic()
+    done = await engine.run(
+        EngineRun(workflow=workflow, model=f"{spec.local_model}/{variant}", output_prefix=prefix),
+        ctx,
+    )
+    seconds = time.monotonic() - began
+    step_s = (marks[-1] - marks[0]) / (len(marks) - 1) if len(marks) >= 2 else None
+    [output] = done.outputs[:1]
+    return Timed(seconds, step_s, output.path)
+
+
+class GpuWatch:
+    """Peak GPU memory (nvidia-smi) and peak RAM of the engine's process."""
+
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+        self._peak = [0.0]
+        self._stop = asyncio.Event()
+        self._task = asyncio.create_task(_sample_vram(pid, self._peak, self._stop))
+
+    def reset(self) -> None:
+        """Start the peaks again (RAM: Linux's clear_refs resets the high-water mark)."""
+        self._peak[0] = 0.0
+        with contextlib.suppress(OSError):
+            Path(f"/proc/{self.pid}/clear_refs").write_text("5")
+
+    @property
+    def vram_gb(self) -> float | None:
+        return round(self._peak[0] * 1024 * 1024 / 1e9, 2) if self._peak[0] else None
+
+    @property
+    def ram_gb(self) -> float | None:
+        return _peak_ram_gb(self.pid)
+
+    async def close(self) -> None:
+        self._stop.set()
+        await self._task
+
+
 async def bench_variant(
     services: Services,
     engine: ComfyEngine,
@@ -175,56 +243,35 @@ async def bench_variant(
     await engine.start()  # a fresh process: the first run loads the model
     process = engine._process  # the benchmark watches the process itself
     assert process is not None
-    peak = [0.0]
-    stop = asyncio.Event()
-    sampler = asyncio.create_task(_sample_vram(process.pid, peak, stop))
+    watch = GpuWatch(process.pid)
     times: list[float] = []
     steps: list[float] = []
     try:
         for index in range(runs):
-            prompt = prompts[index % len(prompts)]
             request = GenerationRequest(
                 mode=mode,
-                prompt=prompt,
+                prompt=prompts[index % len(prompts)],
                 seed=SEED,
                 params=validate_params(spec, mode, dict(SETTINGS[mode])),
                 model=spec.id,
             )
-            marks: list[tuple[float, str]] = []
-
-            def report(
-                _job: str, _fraction: float, message: str | None, marks: list[Any] = marks
-            ) -> None:
-                if message and message.startswith("Step "):
-                    marks.append((time.monotonic(), message))
-
-            ctx = JobContext(f"bench-{variant}-{index}", {}, 1, services, report)
             prefix = f"framestudio/bench/{spec.id}-{variant}-{index}"
-            values = provider.values(spec, variant, request, prefix)
-            workflow = bind(spec.template, values, tiled_vae=engine.launch_plan().tiled_vae)
-            began = time.monotonic()
-            done = await engine.run(
-                EngineRun(workflow=workflow, model=f"{spec.local_model}/{variant}",
-                          output_prefix=prefix),
-                ctx,
-            )  # fmt: skip
-            seconds = time.monotonic() - began
-            times.append(seconds)
-            if len(marks) >= 2:
-                steps.append((marks[-1][0] - marks[0][0]) / (len(marks) - 1))
-            [output] = done.outputs[:1]
-            target = out_dir / spec.id / f"{variant}-{index}{output.path.suffix}"
+            timed = await timed_run(services, engine, provider, spec, variant, request, prefix)
+            times.append(timed.seconds)
+            if timed.step_s is not None:
+                steps.append(timed.step_s)
+            target = out_dir / spec.id / f"{variant}-{index}{timed.output.suffix}"
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(output.path), target)
+            shutil.move(str(timed.output), target)
             result.outputs.append(str(target))
-            say(f"  {variant} run {index + 1}/{runs}: {seconds:.1f} s")
+            say(f"  {variant} run {index + 1}/{runs}: {timed.seconds:.1f} s")
     except ProviderError as exc:
         result.error = f"{exc.code}: {exc.message}"[:300]
         say(f"  {variant}: {result.error}")
     finally:
-        stop.set()
-        await sampler
-        result.peak_ram_gb = _peak_ram_gb(process.pid)
+        await watch.close()
+        result.peak_ram_gb = watch.ram_gb
+        result.peak_vram_gb = watch.vram_gb
         await engine.stop()
     result.runs = len(times)
     if times:
@@ -232,8 +279,6 @@ async def bench_variant(
         result.warm_s = round(statistics.median(times[1:]), 1) if len(times) > 1 else None
     if steps:
         result.step_s = round(statistics.median(steps), 2)
-    if peak[0]:
-        result.peak_vram_gb = round(peak[0] * 1024 * 1024 / 1e9, 2)
     return result
 
 
@@ -302,9 +347,7 @@ def machine_entry(services: Services) -> tuple[str, dict[str, Any]]:
     engine = services.engines["comfyui"]
     manifest = engine.manifest() or {}  # type: ignore[attr-defined]
     gpu = profile.gpu
-    name = (gpu.name if gpu else "cpu").replace("NVIDIA GeForce ", "").lower().replace(" ", "-")
-    key = f"{name}-{profile.tier}"
-    return key, {
+    return report_id(profile), {
         "gpu": gpu.name if gpu else None,
         "vram_gb": gpu.vram_gb if gpu else None,
         "driver": gpu.driver if gpu else None,

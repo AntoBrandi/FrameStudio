@@ -299,6 +299,48 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_smoke(args: argparse.Namespace) -> int:
+    """Run the smoke matrix and write this machine's hardware report (M3.7)."""
+    import asyncio
+
+    from framestudio.app import create_app
+    from framestudio.config import Config
+    from framestudio.engines.comfyui import smoke
+    from framestudio.local_models import reports
+
+    _apply_env(args)
+    app = create_app(Config())
+    services = app.state.services
+    only = args.models.split(",") if args.models else None
+    variants = args.variants.split(",") if args.variants else None
+    plan = smoke.matrix(services, only, variants)
+    profile = services.hardware.profile()
+    print(f"{reports.report_id(profile)} ({profile.tier}):")
+    for item in plan:
+        print(f"  {item.local_model} / {item.variant}: {item.skip or 'runs'}")
+    if args.dry_run or not plan:
+        return 0
+    if reports.REPORTS.is_dir():
+        default_out = reports.REPORTS
+    else:
+        default_out = services.paths.root / "hw-reports"
+    folder = Path(args.out or default_out)
+    out_dir = Path(services.paths.root / "smoke")
+
+    async def run() -> reports.HwReport:
+        try:
+            return await smoke.smoke(services, plan, args.runs, out_dir, args.source)
+        finally:
+            await services.engines["comfyui"].stop()
+
+    report = asyncio.run(run())
+    path = folder / f"{report.id}.json"
+    old = reports.load(path) if path.exists() else None
+    saved = reports.write(reports.merge(old, report), folder)
+    print(f"Saved {saved}; pictures and clips in {out_dir}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
@@ -365,6 +407,26 @@ def main(argv: list[str] | None = None) -> int:
     bench_cmd.add_argument("--results", help="results file (default: local_models/benchmarks.yaml)")
     bench_cmd.add_argument("--data-dir")
     bench_cmd.set_defaults(func=cmd_bench)
+
+    smoke_cmd = sub.add_parser(
+        "smoke",
+        help="run every variant curated for this machine's tier and write its hardware "
+        "report (M3.7)",
+    )
+    smoke_cmd.add_argument("--models", help="comma-separated model ids (default: all)")
+    smoke_cmd.add_argument(
+        "--variants", help="exactly these, comma-separated model/variant (curated or not)"
+    )
+    smoke_cmd.add_argument("--runs", type=int, default=2, help="runs at the default size")
+    smoke_cmd.add_argument(
+        "--source", choices=["test-machine", "rented", "community"], default="community"
+    )
+    smoke_cmd.add_argument(
+        "--out", help="report folder (default: hw-reports in a checkout, else <data>/hw-reports)"
+    )
+    smoke_cmd.add_argument("--dry-run", action="store_true", help="list what would run")
+    smoke_cmd.add_argument("--data-dir")
+    smoke_cmd.set_defaults(func=cmd_smoke)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

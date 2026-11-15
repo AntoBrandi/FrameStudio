@@ -124,6 +124,7 @@
     "newSeed": "Pick a new seed",
     "cost": "about ${{cost}}",
     "seconds": "~{{seconds}} s",
+    "minutes": "~{{minutes}} min",
     "elements": "Elements",
     "keyframes": "Keyframes",
     "keyframesHint": "Make keyframe stills from this prompt first; animate the one you choose."
@@ -980,6 +981,12 @@
     "nonCommercial": "not for commercial use",
     "curated": "Suggested here",
     "curatedHint": "The variant suggested for this machine's tier",
+    "verified": "Verified on {{tier}}",
+    "verifiedLine": "Ran on {{gpu}} ({{tier}}), {{date}}",
+    "perPicture": "{{time}} a picture",
+    "perClip": "{{time}} a clip",
+    "pictureShape": "{{size}}, {{steps}} steps",
+    "clipShape": "{{size}}, {{seconds}} s, {{steps}} steps",
     "download": "Download",
     "pause": "Pause",
     "resume": "Resume",
@@ -1080,6 +1087,7 @@
       "lede": "Packs chosen for this machine. Change a model's variant to trade quality for speed and size.",
       "later": "Coming later",
       "variant": "Variant of {{name}}",
+      "verified": "verified on this tier",
       "accept": "I accept the licenses of the chosen models: {{names}}.",
       "total": "About {{size}} to download, including the local engine; {{free}} GB free.",
       "none": "Nothing to download."

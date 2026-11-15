@@ -36,7 +36,7 @@ async def setup_recommendations(
     profile = await asyncio.to_thread(services.hardware.profile)
     if tier is not None:
         profile = with_tier(profile, tier)
-    return await asyncio.to_thread(recommend, services.local_catalog, profile)
+    return await asyncio.to_thread(recommend, services.local_catalog, profile, services.timings)
 
 
 # ------------------------------------------------------------ first-run setup (M3.5)

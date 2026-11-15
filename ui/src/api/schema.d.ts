@@ -4560,6 +4560,48 @@ export interface components {
        */
       type: "text";
     };
+    /** TimeEstimate */
+    TimeEstimate: {
+      /**
+       * Basis
+       * @enum {string}
+       */
+      basis: "this_machine" | "this_tier" | "other_tier" | "other_variant";
+      /** Frames */
+      frames: number;
+      /** Height */
+      height: number;
+      /** Measured On */
+      measured_on: string | null;
+      /**
+       * Measured Tier
+       * @enum {string}
+       */
+      measured_tier:
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+";
+      /** Measured Variant */
+      measured_variant: string | null;
+      /** Note */
+      note: string;
+      /** Seconds */
+      seconds: number;
+      /** Steps */
+      steps: number;
+      /** Width */
+      width: number;
+    };
     /** ToolStatus */
     ToolStatus: {
       /** Ffmpeg */
@@ -4624,11 +4666,46 @@ export interface components {
       bytes: number;
       /** Curated */
       curated: boolean;
+      estimate: components["schemas"]["TimeEstimate"] | null;
       fit: components["schemas"]["Fit"];
       /** Label */
       label: string;
       /** Variant Id */
       variant_id: string;
+      /** Verified On */
+      verified_on: components["schemas"]["VerifiedOn"][];
+    };
+    /**
+     * VerifiedOn
+     * @description A hardware report in which the variant ran.
+     */
+    VerifiedOn: {
+      /** Date */
+      date: string;
+      /** Gpu */
+      gpu: string | null;
+      /** Here */
+      here: boolean;
+      /** Report */
+      report: string;
+      /**
+       * Tier
+       * @enum {string}
+       */
+      tier:
+        | "cpu"
+        | "6gb"
+        | "8gb"
+        | "12gb"
+        | "16gb"
+        | "24gb"
+        | "32gb+"
+        | "apple-8gb"
+        | "apple-16gb"
+        | "apple-24gb"
+        | "apple-32gb"
+        | "apple-48gb"
+        | "apple-64gb+";
     };
     /** VocabOut */
     VocabOut: {

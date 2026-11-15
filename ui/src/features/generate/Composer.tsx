@@ -20,6 +20,7 @@ import { RequestPreview } from "./RequestPreview";
 import { addMove, clearMoves, movesIn, removeMove, swapMoves } from "@/features/cinema/moves";
 import { useVocab } from "@/features/cinema/shot";
 import { ShotChips } from "@/features/cinema/ShotPickers";
+import { durationText } from "@/lib/duration";
 import { ReferencePicker } from "./ReferencePicker";
 import { type Reference, ReferenceTray } from "./ReferenceTray";
 import { AUTO, NO_ATTACHMENTS, paramsKey, useComposerStore } from "./store";
@@ -81,20 +82,23 @@ function ModeToggle({ mode, onMode }: { mode: Mode; onMode?: (mode: Mode) => voi
   );
 }
 
-type EstimateLike = Pick<Schemas["GenerationEstimate"], "ok" | "cost_usd" | "seconds">;
+type EstimateLike = Pick<Schemas["GenerationEstimate"], "ok" | "cost_usd" | "seconds"> & {
+  notes?: string | null;
+};
 
 function Estimate({ estimate, pending }: { estimate: EstimateLike | undefined; pending: boolean }) {
   const { t } = useTranslation();
   if (!estimate || !estimate.ok) return null;
   const parts = [];
   if (estimate.cost_usd != null) parts.push(t("composer.cost", { cost: estimate.cost_usd.toFixed(2) }));
-  if (estimate.seconds != null) parts.push(t("composer.seconds", { seconds: +estimate.seconds.toFixed(1) }));
+  if (estimate.seconds != null) parts.push(durationText(t, estimate.seconds));
   return (
     <span
       className={cn(
         "font-mono text-[11px] font-normal normal-case tracking-normal opacity-80",
         pending && "opacity-50",
       )}
+      title={estimate.notes ?? undefined}
       data-testid="estimate"
     >
       {parts.join(" · ")}

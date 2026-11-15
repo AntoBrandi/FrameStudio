@@ -8,3 +8,4 @@ ui/src/api/openapi.json
 test-results
 playwright-report
 .data
+hw-reports/schema.json

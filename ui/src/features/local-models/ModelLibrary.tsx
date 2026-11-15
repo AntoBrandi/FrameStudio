@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/misc";
 import { FitBadge, gigabytes } from "@/features/hardware/Recommendations";
 import { cn } from "@/lib/utils";
+import { TimeChip, VerifiedBadge } from "./VariantFacts";
 
 export type LibraryModel = Schemas["LibraryModel"];
 type InstallOut = Schemas["InstallOut"];
@@ -135,17 +136,24 @@ function VariantRow({ model, variant }: { model: LibraryModel; variant: VariantF
       data-variant={`${model.model_id}/${variant.variant_id}`}
       data-status={install?.status ?? "none"}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs">{variant.label}</span>
-        <span className="font-mono text-[11px] text-muted">{gigabytes(variant.bytes)}</span>
-        <FitBadge rating={variant.fit.rating} reason={variant.fit.reason} />
-        {variant.curated ? (
-          <span className="inline-flex items-center gap-0.5 text-[11px] text-tungsten" title={t("models.curatedHint")}>
-            <Star className="size-3" aria-hidden />
-            {t("models.curated")}
-          </span>
-        ) : null}
-        <div className="ml-auto flex flex-wrap items-center gap-1">
+      <div className="flex items-start gap-2">
+        <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-mono text-xs">{variant.label}</span>
+          <span className="font-mono text-[11px] text-muted">{gigabytes(variant.bytes)}</span>
+          <FitBadge rating={variant.fit.rating} reason={variant.fit.reason} />
+          {variant.curated ? (
+            <span
+              className="inline-flex items-center gap-0.5 text-[11px] text-tungsten"
+              title={t("models.curatedHint")}
+            >
+              <Star className="size-3" aria-hidden />
+              {t("models.curated")}
+            </span>
+          ) : null}
+          <VerifiedBadge verified={variant.verified_on} />
+          <TimeChip estimate={variant.estimate} />
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           {!install ? (
             <Button
               size="sm"

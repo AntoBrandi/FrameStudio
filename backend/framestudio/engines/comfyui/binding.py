@@ -28,6 +28,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 TEMPLATES = Path(__file__).with_name("templates")
+#: Frames per second of local video models (Wan 2.2 and LTX-2 run at 24).
+FPS = 24
 _PLACEHOLDER = re.compile(r"^\{\{(\w+)\}\}$")
 
 #: Picture sizes per aspect ratio, about one megapixel, multiples of 32 (the
@@ -168,3 +170,9 @@ def video_size_for(resolution: str | None, aspect: str | None) -> tuple[int, int
 
 def size_for(aspect: str | None) -> tuple[int, int]:
     return SIZES.get(aspect or "1:1", SIZES["1:1"])
+
+
+def frames_for(duration: object) -> int:
+    """Frames of a clip of ``duration`` seconds: 24 a second plus the first
+    (4k+1 for Wan, 8k+1 for LTX)."""
+    return max(1, int(duration or 2)) * FPS + 1

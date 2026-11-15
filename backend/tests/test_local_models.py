@@ -232,7 +232,7 @@ def test_fit_reasons() -> None:
     wan = CATALOG.models["wan2.2-ti2v-5b"].variants["gguf-q4_k_m"]
     assert rate(z["gguf-q4_k_m"], laptop).rating == "fits"
     assert rate(z["gguf-q8_0"], laptop).rating == "offload"
-    assert "at least 8 GB of GPU memory" in rate(z["bf16"], laptop).reason
+    assert rate(z["bf16"], laptop).rating == "offload"  # ran there (M3.6 benchmark)
     assert rate(wan, laptop).rating == "offload"  # measured there (M3.6)
     small_ram = laptop.model_copy(update={"ram_gb": 12.0})
     assert rate(wan, small_ram).reason == "Needs 16 GB of RAM to offload; this machine has 12 GB."

@@ -15,8 +15,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from framestudio.hardware import HardwareProfile, Tier
-from framestudio.local_models import Cover, Kind, License, LocalCatalog, LocalModel, Pack
+from framestudio.local_models import Cover, Kind, License, LocalCatalog, Pack
 from framestudio.local_models.fit import RANK, Fit, Rating, rate, rated_profile
+from framestudio.local_models.timings import TimeEstimate, Timings, VerifiedOn
 
 _ALWAYS = ConfigDict(json_schema_serialization_defaults_required=True)
 #: Free disk to keep beyond the downloads (temporary files, the library).
@@ -34,6 +35,11 @@ class VariantFit(BaseModel):
     bytes: int
     #: Curated for this machine's tier.
     curated: bool
+    #: Hardware reports in which it ran (M3.7), this tier's first.
+    verified_on: list[VerifiedOn]
+    #: The model's default generation with it here, once loaded (M3.7);
+    #: None until something of the model was measured.
+    estimate: TimeEstimate | None
 
 
 class ModelChoice(BaseModel):
@@ -95,20 +101,34 @@ class Recommendation(BaseModel):
 
 
 def _variant_fit(
-    catalog: LocalCatalog, model: LocalModel, variant_id: str, fit: Fit, tier: Tier
+    catalog: LocalCatalog,
+    model_id: str,
+    variant_id: str,
+    fit: Fit,
+    profile: HardwareProfile,
+    timings: Timings | None,
 ) -> VariantFit:
-    variant = model.variants[variant_id]
+    variant = catalog.models[model_id].variants[variant_id]
+    verified, estimate = (
+        timings.for_variant(model_id, variant_id, profile) if timings else ([], None)
+    )
     return VariantFit(
         variant_id=variant_id,
         label=variant.label,
         fit=fit,
         bytes=catalog.variant_bytes(variant),
-        curated=tier in variant.curated_on,
+        curated=profile.tier in variant.curated_on,
+        verified_on=verified,
+        estimate=estimate if fit.rating != "wont_fit" else None,
     )
 
 
 def choose(
-    catalog: LocalCatalog, model_id: str, profile: HardwareProfile, tier: Tier
+    catalog: LocalCatalog,
+    model_id: str,
+    profile: HardwareProfile,
+    tier: Tier,
+    timings: Timings | None = None,
 ) -> ModelChoice:
     """The variant of ``model_id`` setup would pick here, with every variant rated."""
     model = catalog.models[model_id]
@@ -125,6 +145,7 @@ def choose(
     else:  # nothing runs well: the one most likely to work
         chosen = min(fits, key=lambda v: (RANK[fits[v].rating], size[v]))
     ordered = sorted(fits, key=lambda v: (RANK[fits[v].rating], -size[v]))
+    timed = profile.model_copy(update={"tier": tier})
     return ModelChoice(
         model_id=model_id,
         name=model.name,
@@ -132,8 +153,8 @@ def choose(
         use=model.use,
         license_id=model.license,
         license=catalog.licenses[model.license],
-        variant=_variant_fit(catalog, model, chosen, fits[chosen], tier),
-        variants=[_variant_fit(catalog, model, v, fits[v], tier) for v in ordered],
+        variant=_variant_fit(catalog, model_id, chosen, fits[chosen], timed, timings),
+        variants=[_variant_fit(catalog, model_id, v, fits[v], timed, timings) for v in ordered],
     )
 
 
@@ -163,9 +184,14 @@ def _pick(pack: Pack, choices: list[ModelChoice]) -> list[ModelChoice]:
 
 
 def _pack(
-    catalog: LocalCatalog, pack_id: str, pack: Pack, profile: HardwareProfile, tier: Tier
+    catalog: LocalCatalog,
+    pack_id: str,
+    pack: Pack,
+    profile: HardwareProfile,
+    tier: Tier,
+    timings: Timings | None,
 ) -> PackChoice:
-    choices = [choose(catalog, m, profile, tier) for m in pack.models]
+    choices = [choose(catalog, m, profile, tier, timings) for m in pack.models]
     installs = _pick(pack, choices)
     if installs and all(_usable(c) for c in installs):
         rating: Rating = (
@@ -174,7 +200,7 @@ def _pack(
     else:
         rating = "experimental" if installs else "wont_fit"
     taken = {c.model_id for c in installs}
-    extras = [choose(catalog, m, profile, tier) for m in pack.extras]
+    extras = [choose(catalog, m, profile, tier, timings) for m in pack.extras]
     alternatives = [c for c in [*choices, *extras] if c.model_id not in taken]
     return PackChoice(
         id=pack_id,
@@ -189,11 +215,17 @@ def _pack(
     )
 
 
-def recommend(catalog: LocalCatalog, profile: HardwareProfile) -> Recommendation:
-    """What setup preselects for this machine (its tier as set)."""
+def recommend(
+    catalog: LocalCatalog, profile: HardwareProfile, timings: Timings | None = None
+) -> Recommendation:
+    """What setup preselects for this machine (its tier as set); with
+    ``timings``, each variant's verified-on reports and time estimate."""
     tier = profile.tier
     rated = rated_profile(profile, catalog)
-    packs = [_pack(catalog, pack_id, pack, rated, tier) for pack_id, pack in catalog.packs.items()]
+    packs = [
+        _pack(catalog, pack_id, pack, rated, tier, timings)
+        for pack_id, pack in catalog.packs.items()
+    ]
     chosen = [p for p in packs if p.preselected]
     selected = [c for p in chosen for c in p.models]
     selected_bytes = _bytes(catalog, selected)
@@ -260,7 +292,9 @@ def recommend(catalog: LocalCatalog, profile: HardwareProfile) -> Recommendation
     )
 
 
-def all_models(catalog: LocalCatalog, profile: HardwareProfile) -> list[ModelChoice]:
+def all_models(
+    catalog: LocalCatalog, profile: HardwareProfile, timings: Timings | None = None
+) -> list[ModelChoice]:
     """Every local model with its variants rated for this machine."""
     rated = rated_profile(profile, catalog)
-    return [choose(catalog, m, rated, profile.tier) for m in catalog.models]
+    return [choose(catalog, m, rated, profile.tier, timings) for m in catalog.models]

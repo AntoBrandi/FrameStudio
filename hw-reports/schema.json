@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HwReport",
+  "$defs": {
+    "ReportMachine": {
+      "additionalProperties": false,
+      "properties": {
+        "gpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gpu"
+        },
+        "vendor": {
+          "anyOf": [
+            {
+              "enum": [
+                "nvidia",
+                "amd",
+                "intel",
+                "apple",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vendor"
+        },
+        "vram_gb": {
+          "minimum": 0,
+          "title": "Vram Gb",
+          "type": "number"
+        },
+        "compute_capability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compute Capability"
+        },
+        "driver": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Driver"
+        },
+        "accelerator": {
+          "enum": [
+            "cuda",
+            "rocm",
+            "mps",
+            "vulkan",
+            "cpu"
+          ],
+          "title": "Accelerator",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "cpu",
+            "6gb",
+            "8gb",
+            "12gb",
+            "16gb",
+            "24gb",
+            "32gb+",
+            "apple-8gb",
+            "apple-16gb",
+            "apple-24gb",
+            "apple-32gb",
+            "apple-48gb",
+            "apple-64gb+"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "os": {
+          "title": "Os",
+          "type": "string"
+        },
+        "ram_gb": {
+          "exclusiveMinimum": 0,
+          "title": "Ram Gb",
+          "type": "number"
+        }
+      },
+      "required": [
+        "gpu",
+        "vram_gb",
+        "accelerator",
+        "tier",
+        "os",
+        "ram_gb"
+      ],
+      "title": "ReportMachine",
+      "type": "object"
+    },
+    "ReportRun": {
+      "additionalProperties": false,
+      "description": "One variant at one size: ``runs`` generations in a row.",
+      "properties": {
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "local_model": {
+          "title": "Local Model",
+          "type": "string"
+        },
+        "variant": {
+          "title": "Variant",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "image",
+            "video"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "settings": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "title": "Settings",
+          "type": "object"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "frames": {
+          "minimum": 1,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "steps": {
+          "minimum": 1,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "runs": {
+          "minimum": 0,
+          "title": "Runs",
+          "type": "integer"
+        },
+        "cold_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cold S"
+        },
+        "warm_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Warm S"
+        },
+        "step_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step S"
+        },
+        "peak_vram_gb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Vram Gb"
+        },
+        "peak_ram_gb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Ram Gb"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "model",
+        "local_model",
+        "variant",
+        "mode",
+        "settings",
+        "width",
+        "height",
+        "frames",
+        "steps",
+        "runs"
+      ],
+      "title": "ReportRun",
+      "type": "object"
+    },
+    "ReportSkip": {
+      "additionalProperties": false,
+      "properties": {
+        "local_model": {
+          "title": "Local Model",
+          "type": "string"
+        },
+        "variant": {
+          "title": "Variant",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "local_model",
+        "variant",
+        "reason"
+      ],
+      "title": "ReportSkip",
+      "type": "object"
+    },
+    "ReportSoftware": {
+      "additionalProperties": false,
+      "properties": {
+        "framestudio": {
+          "title": "Framestudio",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "comfyui",
+            "sdcpp",
+            "llamacpp"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "engine_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Engine Version"
+        },
+        "torch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Torch"
+        },
+        "python": {
+          "title": "Python",
+          "type": "string"
+        }
+      },
+      "required": [
+        "framestudio",
+        "engine",
+        "engine_version",
+        "python"
+      ],
+      "title": "ReportSoftware",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9.+-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "date": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Date",
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "test-machine",
+        "rented",
+        "community"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "machine": {
+      "$ref": "#/$defs/ReportMachine"
+    },
+    "software": {
+      "$ref": "#/$defs/ReportSoftware"
+    },
+    "engine_start_s": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Engine Start S"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/ReportRun"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "skipped": {
+      "items": {
+        "$ref": "#/$defs/ReportSkip"
+      },
+      "title": "Skipped",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "date",
+    "source",
+    "machine",
+    "software"
+  ],
+  "type": "object"
+}

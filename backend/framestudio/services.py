@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from framestudio.llm.registry import LLMRegistry
     from framestudio.local_models import LocalCatalog
     from framestudio.local_models.library import ModelLibrary
+    from framestudio.local_models.timings import Timings
     from framestudio.media.store import MediaStore
     from framestudio.net import OutboundPolicy
     from framestudio.providers.base import GenerationProvider
@@ -54,6 +55,8 @@ class Services:
     #: Local models (M3.2) and the library that installs them (M3.4).
     local_catalog: LocalCatalog = field(init=False)
     model_library: ModelLibrary = field(init=False)
+    #: Measured timings of local models: verified-on badges and estimates (M3.7).
+    timings: Timings = field(init=False)
     providers: dict[str, GenerationProvider] = field(default_factory=dict)
     llms: dict[str, LLMProvider] = field(default_factory=dict)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))

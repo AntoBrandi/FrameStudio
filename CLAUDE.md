@@ -262,6 +262,22 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   chosen variant (`ENGINES_READY`, licenses, 404/409/422/507); recommendations use
   `services.local_catalog`. Re-run from Settings › Machine ("Run setup again"). The offline demo's
   local path picks the `test-tiny` variant (the fake Hugging Face serves only test files).
+- Smoke matrix and estimates (M3.7): `local_models/reports.py` (`HwReport` = `hw-reports/<id>.json`,
+  id = GPU + tier from `report_id`; runs per variant and size with cold/warm/step seconds, peak VRAM
+  and RAM, or the error; `skipped` with reasons; errors `scrub`bed of home folders; `merge` keeps
+  variants a new run does not cover; `hw-reports/schema.json` rewritten with
+  `uv run python -m framestudio.local_models.reports`). `framestudio smoke [--dry-run] [--models]
+[--variants m/v] --data-dir …` (`engines/comfyui/smoke.py`: `matrix` = variants curated for the
+  tier, fresh ComfyUI per variant, default settings `--runs` times then each other video
+  resolution once; shares `timed_run`/`GpuWatch` with `bench.py`). `local_models/timings.py`
+  (`services.timings`; reports + `benchmarks.yaml` + `<data>/hw-reports`, or only
+  `FRAMESTUDIO_HW_REPORTS` in tests): the closest measurement (same variant > same machine > same
+  tier), per-step time scaled by work^k (k from two sizes, else 1), the rest linearly, steps
+  linearly, other tiers by `tier_floors[*].speed`, plus load time when not loaded and engine start
+  when not running. `ComfyProvider.estimate` uses it (a rough rule when nothing was measured);
+  `VariantFit` carries `verified_on` and `estimate` (UI `features/local-models/VariantFacts.tsx`:
+  `VerifiedBadge`, `TimeChip`; `lib/duration.ts`). `tests/test_reports.py` checks committed reports
+  (schema, catalog ids, tier, no home paths, the tier's curated variants all covered).
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);
