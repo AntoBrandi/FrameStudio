@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from framestudio.catalog import ModelSpec
 from framestudio.engines.base import EngineRun
-from framestudio.engines.comfyui.binding import bind, size_for
+from framestudio.engines.comfyui.binding import bind, placeholders, size_for, video_size_for
 from framestudio.engines.comfyui.engine import ComfyEngine, OutOfMemory
 from framestudio.local_models.fit import RANK, rate, rated_profile
 from framestudio.providers.base import Estimate, GenerationOutput, GenerationRequest, ProviderError
@@ -17,13 +17,35 @@ if TYPE_CHECKING:
     from framestudio.jobs.base import JobContext
     from framestudio.services import Services
 
+#: Frames per second of local video models (Wan 2.2 and LTX-2 run at 24).
+FPS = 24
+#: The negative prompt a template's model was published with, used when the
+#: request brings none (Wan's is its official one, in Chinese).
+NEGATIVE_DEFAULTS = {
+    "wan22_ti2v": (
+        "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，"
+        "低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，"
+        "毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"
+    ),
+    "sdxl": "text, watermark, blurry, low quality, deformed",
+    "ltx25": "pc game, console game, video game, cartoon, childish, ugly",
+}
+
 #: Which template value each model folder fills.
 ROLES = {
     "diffusion_models": "diffusion_model",
     "text_encoders": "text_encoder",
     "vae": "vae",
     "checkpoints": "checkpoint",
+    "latent_upscale_models": "upscaler",
 }
+
+
+def role_for(folder: str, name: str) -> str | None:
+    """The template value a model file fills (LTX's second VAE is its audio one)."""
+    if folder == "vae" and "audio" in name.lower():
+        return "audio_vae"
+    return ROLES.get(folder)
 
 
 class ComfyProvider:
@@ -76,37 +98,64 @@ class ComfyProvider:
     async def estimate(
         self, spec: ModelSpec, request: GenerationRequest, batch: int = 1
     ) -> Estimate:
-        # Measured timings replace this in M3.7.
-        steps = int(request.params.get("steps", 8))
+        # Measured timings per machine replace this in M3.7.
+        params = request.params
+        steps = int(params.get("steps", 8))
+        if request.mode == "video":
+            width, height = video_size_for(params.get("resolution"), params.get("aspect"))
+            frames = max(1, int(params.get("duration", 2))) * FPS + 1
+            per_step = 2.5 * (width * height * frames) / (832 * 480 * 49)
+        else:
+            width, height = size_for(str(params.get("aspect", "1:1")))
+            per_step = 2.5 * (width * height) / (1024 * 1024)
         return Estimate(
             cost_usd=None,
-            seconds=round(steps * 2.5 * batch, 1),
+            seconds=round(steps * per_step * batch, 1),
             notes="Estimate until measured on this machine.",
         )
 
     def values(
-        self, spec: ModelSpec, variant_id: str, request: GenerationRequest, prefix: str
+        self,
+        spec: ModelSpec,
+        variant_id: str,
+        request: GenerationRequest,
+        prefix: str,
+        start_image: str | None = None,
     ) -> dict[str, Any]:
+        """The values ``spec``'s template takes for ``request`` (only those)."""
         catalog = self._services.local_catalog
-        assert spec.local_model is not None
+        assert spec.local_model is not None and spec.template is not None
         variant = catalog.models[spec.local_model].variants[variant_id]
         names = self._services.model_library.names
         values: dict[str, Any] = {}
         for file_id in variant.files:
             folder, _, name = names[file_id].partition("/")
-            role = ROLES.get(folder)
-            if role is not None:
+            role = role_for(folder, name)
+            if role is not None and role not in values:
                 values[role] = name
-        width, height = size_for(str(request.params.get("aspect", "1:1")))
+        params = request.params
+        if request.mode == "video":
+            width, height = video_size_for(params.get("resolution"), params.get("aspect"))
+            seconds = max(1, int(params.get("duration", 2)))
+            # 24 frames a second plus the first: 4k+1 (Wan) and 8k+1 (LTX).
+            values.update(
+                length=seconds * FPS + 1, fps=FPS, half_width=width // 2, half_height=height // 2
+            )
+        else:
+            width, height = size_for(str(params.get("aspect", "1:1")))
         values.update(
             prompt=request.prompt,
+            negative=request.negative_prompt or NEGATIVE_DEFAULTS.get(spec.template, ""),
             seed=request.seed,
-            steps=int(request.params.get("steps", 8)),
+            steps=int(params.get("steps", 8)),
             width=width,
             height=height,
             output_prefix=prefix,
+            start_image=start_image,
+            audio=True if params.get("audio") else None,
         )
-        return values
+        wanted = placeholders(spec.template)
+        return {key: value for key, value in values.items() if key in wanted}
 
     # ------------------------------------------------------------ running
 
@@ -126,11 +175,11 @@ class ComfyProvider:
             )
         plan = self.engine.launch_plan()
         prefix = f"framestudio/{ctx.job_id}"
-        workflow = bind(
-            spec.template, self.values(spec, variant_id, request, prefix), tiled_vae=plan.tiled_vae
-        )
-        await self._services.gpu.claim(self.id)
+        start = self.engine.stage_input(request.start_frame, f"fs-{ctx.job_id}-start")
         try:
+            values = self.values(spec, variant_id, request, prefix, start)
+            workflow = bind(spec.template, values, tiled_vae=plan.tiled_vae)
+            await self._services.gpu.claim(self.id)
             result = await self.engine.run(
                 EngineRun(
                     workflow=workflow,
@@ -146,6 +195,8 @@ class ComfyProvider:
                 provider=self.id,
                 code="out_of_memory",
             ) from exc
+        finally:
+            self.engine.unstage_input(start)
         if result.reused_model:
             ctx.progress(1.0, "Model already loaded")
         return result.outputs

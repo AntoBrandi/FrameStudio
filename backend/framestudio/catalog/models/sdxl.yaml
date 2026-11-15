@@ -1,0 +1,41 @@
+# SDXL 1.0 on this machine (M3.6): the base checkpoint alone (25 steps,
+# CFG 7, dpmpp_2m karras), the fallback with the largest LoRA ecosystem.
+id: sdxl
+name: SDXL 1.0 (local)
+description: Fallback stills that run on almost any GPU, on this machine. Needs the local engine and the downloaded checkpoint.
+provider: comfyui
+runtime: local
+modes: [image]
+capabilities: [text_to_image]
+params:
+  aspect:
+    type: enum
+    label: Aspect ratio
+    values: ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"]
+    default: "1:1"
+    control: pills
+  steps:
+    type: integer
+    label: Steps
+    min: 10
+    max: 50
+    default: 25
+    advanced: true
+    control: stepper
+limits:
+  max_batch: 4
+license:
+  kind: open_weights
+  name: CreativeML OpenRAIL++-M
+  commercial_use: restricted
+  credit: Stability AI
+  source_url: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0
+  notes: Commercial use allowed with the license's use restrictions.
+tags: [local, sdxl]
+auto_rank: 30
+prompt_profile: diffusion
+local_model: sdxl-base
+template: sdxl
+fixtures:
+  - mode: image
+    params: { aspect: "1:1" }

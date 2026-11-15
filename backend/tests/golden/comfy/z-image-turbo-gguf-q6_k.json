@@ -1,9 +1,8 @@
 {
  "1": {
-  "class_type": "UNETLoader",
+  "class_type": "UnetLoaderGGUF",
   "inputs": {
-   "unet_name": "z_image_turbo_bf16.safetensors",
-   "weight_dtype": "default"
+   "unet_name": "z-image-turbo-Q6_K.gguf"
   }
  },
  "10": {
@@ -29,7 +28,7 @@
  "3": {
   "class_type": "CLIPLoader",
   "inputs": {
-   "clip_name": "qwen_3_4b.safetensors",
+   "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
    "device": "default",
    "type": "lumina2"
   }
@@ -57,8 +56,8 @@
   "class_type": "EmptySD3LatentImage",
   "inputs": {
    "batch_size": 1,
-   "height": 1024,
-   "width": 1024
+   "height": 768,
+   "width": 1344
   }
  },
  "7": {

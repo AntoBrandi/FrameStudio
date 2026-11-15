@@ -1,0 +1,57 @@
+# Wan 2.2 TI2V 5B on this machine (M3.6): draft clips from text or a start
+# picture, with the installed variant of the local model. Follows Comfy-Org's
+# video_wan2_2_5B_ti2v workflow (20 steps, CFG 5, uni_pc, shift 8, 24 fps).
+id: wan2.2-ti2v-5b
+name: Wan 2.2 5B (local)
+description: Draft clips from text or a start picture, on this machine; finish the shot with a hosted model. Needs the local engine and a downloaded variant.
+provider: comfyui
+runtime: local
+modes: [video]
+capabilities: [text_to_video, image_to_video]
+params:
+  aspect:
+    type: enum
+    label: Aspect ratio
+    values: ["16:9", "9:16", "1:1"]
+    default: "16:9"
+    control: pills
+  resolution:
+    type: enum
+    label: Resolution
+    values: ["480p", "720p"]
+    default: "480p"
+    control: pills
+    help: 480p drafts are about four times faster; 720p is what the model was trained for.
+  duration:
+    type: integer
+    label: Duration
+    unit: s
+    min: 1
+    max: 5
+    default: 2
+    control: stepper
+  steps:
+    type: integer
+    label: Steps
+    min: 10
+    max: 30
+    default: 20
+    advanced: true
+    control: stepper
+limits:
+  max_references: 0
+  max_batch: 1
+license:
+  kind: open_weights
+  name: Apache 2.0
+  commercial_use: "yes"
+  credit: Wan-AI (Alibaba)
+  source_url: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B
+tags: [local, wan, draft]
+auto_rank: 15
+prompt_profile: generic
+local_model: wan2.2-ti2v-5b
+template: wan22_ti2v
+fixtures:
+  - mode: video
+    params: { aspect: "16:9", duration: 1 }

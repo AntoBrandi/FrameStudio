@@ -269,6 +269,36 @@ def cmd_hardware(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    """Benchmark a local model's variants on this machine's ComfyUI (M3.6)."""
+    import asyncio
+
+    from framestudio.app import create_app
+    from framestudio.config import Config
+    from framestudio.engines.comfyui import bench
+
+    _apply_env(args)
+    app = create_app(Config())
+    services = app.state.services
+    out_dir = Path(args.out_dir or services.paths.root / "bench")
+    variants = args.variants.split(",") if args.variants else None
+
+    async def run() -> dict[str, object]:
+        try:
+            return await bench.bench_model(
+                services, args.model, variants, args.reference, args.runs, out_dir
+            )
+        finally:
+            await services.engines["comfyui"].stop()
+
+    entry = asyncio.run(run())
+    key, machine = bench.machine_entry(services)
+    results = Path(args.results) if args.results else bench.RESULTS
+    bench.save(key, machine, args.model, entry, results)
+    print(f"Saved under {key} in {results}; pictures and clips in {out_dir}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
@@ -323,6 +353,18 @@ def main(argv: list[str] | None = None) -> int:
     hardware.add_argument("--json", action="store_true", help="the full profile as JSON")
     hardware.add_argument("--data-dir")
     hardware.set_defaults(func=cmd_hardware)
+
+    bench_cmd = sub.add_parser(
+        "bench", help="time a local model's variants on this machine's ComfyUI (M3.6)"
+    )
+    bench_cmd.add_argument("model", help="catalog id, e.g. z-image-turbo")
+    bench_cmd.add_argument("--variants", help="comma-separated (default: all, downloaded)")
+    bench_cmd.add_argument("--reference", help="variant the others are compared with")
+    bench_cmd.add_argument("--runs", type=int, default=3, help="runs per variant (first is cold)")
+    bench_cmd.add_argument("--out-dir", help="where outputs go (default <data>/bench)")
+    bench_cmd.add_argument("--results", help="results file (default: local_models/benchmarks.yaml)")
+    bench_cmd.add_argument("--data-dir")
+    bench_cmd.set_defaults(func=cmd_bench)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

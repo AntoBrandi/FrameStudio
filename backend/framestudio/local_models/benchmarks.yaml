@@ -1,0 +1,147 @@
+# Format benchmark of local models (plan step M3.6), written by
+# `framestudio bench`; framestudio/engines/comfyui/bench.py explains the
+# measures. The catalog's curated variant per tier follows `pick` on these
+# results (tests/test_engines.py checks it).
+machines:
+  rtx-3060-laptop-gpu-6gb:
+    machine:
+      gpu: NVIDIA GeForce RTX 3060 Laptop GPU
+      vram_gb: 6.0
+      driver: 595.99.02
+      tier: 6gb
+      os: Ubuntu 26.04.1 LTS
+      ram_gb: 37.5
+      comfyui: v0.45.0
+      torch: 2.14.1+cu130
+      python: 3.13.18
+    models:
+      z-image-turbo:
+        date: '2026-11-15'
+        settings:
+          aspect: '1:1'
+          steps: 8
+          runs: 3
+          seed: 1234
+        reference: bf16
+        variants:
+          gguf-q4_k_m:
+            label: GGUF Q4_K_M
+            download_gb: 9.82
+            runs: 3
+            cold_s: 30.6
+            warm_s: 28.3
+            step_s: 2.87
+            peak_vram_gb: 5.21
+            peak_ram_gb: 7.08
+            similarity: 0.907
+            error: null
+          gguf-q6_k:
+            label: GGUF Q6_K
+            download_gb: 11.36
+            runs: 3
+            cold_s: 34.4
+            warm_s: 30.6
+            step_s: 3.09
+            peak_vram_gb: 5.38
+            peak_ram_gb: 13.47
+            similarity: 0.932
+            error: null
+          gguf-q8_0:
+            label: GGUF Q8_0
+            download_gb: 15.6
+            runs: 3
+            cold_s: 37.6
+            warm_s: 42.4
+            step_s: 2.97
+            peak_vram_gb: 5.41
+            peak_ram_gb: 19.2
+            similarity: 0.975
+            error: null
+          fp8:
+            label: FP8 (e4m3fn)
+            download_gb: 12.12
+            runs: 3
+            cold_s: 24.0
+            warm_s: 22.6
+            step_s: 2.14
+            peak_vram_gb: 5.11
+            peak_ram_gb: 5.77
+            similarity: 0.823
+            error: null
+          int8:
+            label: INT8 (ConvRot)
+            download_gb: 12.17
+            runs: 3
+            cold_s: 15.7
+            warm_s: 13.2
+            step_s: 1.1
+            peak_vram_gb: 5.14
+            peak_ram_gb: 5.71
+            similarity: 0.918
+            error: null
+          bf16:
+            label: BF16 (full precision)
+            download_gb: 20.69
+            runs: 3
+            cold_s: 30.0
+            warm_s: 24.8
+            step_s: 2.18
+            peak_vram_gb: 5.27
+            peak_ram_gb: 14.68
+            similarity: null
+            error: null
+      wan2.2-ti2v-5b:
+        date: '2026-11-15'
+        settings:
+          aspect: '16:9'
+          resolution: 480p
+          duration: 2
+          steps: 20
+          runs: 2
+          seed: 1234
+        reference: fp16
+        variants:
+          gguf-q4_k_m:
+            label: GGUF Q4_K_M
+            download_gb: 11.58
+            runs: 2
+            cold_s: 128.6
+            warm_s: 125.7
+            step_s: 5.06
+            peak_vram_gb: 6.0
+            peak_ram_gb: 11.91
+            similarity: 0.888
+            error: null
+          gguf-q8_0:
+            label: GGUF Q8_0
+            download_gb: 13.55
+            runs: 2
+            cold_s: 138.9
+            warm_s: 136.1
+            step_s: 5.45
+            peak_vram_gb: 6.0
+            peak_ram_gb: 17.01
+            similarity: 0.98
+            error: null
+          fp8:
+            label: FP8 (scaled)
+            download_gb: 13.42
+            runs: 2
+            cold_s: 124.8
+            warm_s: 121.6
+            step_s: 4.96
+            peak_vram_gb: 6.0
+            peak_ram_gb: 10.83
+            similarity: 0.934
+            error: null
+          fp16:
+            label: FP16 (full precision)
+            download_gb: 18.14
+            runs: 2
+            cold_s: 125.2
+            warm_s: 121.4
+            step_s: 4.96
+            peak_vram_gb: 5.96
+            peak_ram_gb: 14.87
+            similarity: null
+            error: null

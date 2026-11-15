@@ -80,6 +80,9 @@ class Variant(BaseModel):
     experimental_on: list[Accelerator] = Field(default_factory=list)
     cpu: Literal["yes", "experimental", "no"] = "no"
     curated_on: list[Tier] = Field(default_factory=list)
+    #: NVIDIA compute capability the variant's kernels need ("7.5": RTX 20
+    #: and newer), checked when the GPU reports one (M3.6: INT8 files).
+    min_compute: str | None = None
 
     @property
     def offload_ram(self) -> float:

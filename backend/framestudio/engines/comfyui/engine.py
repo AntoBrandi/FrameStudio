@@ -51,6 +51,13 @@ if TYPE_CHECKING:
     from framestudio.services import Services
 
 log = logging.getLogger("framestudio")
+#: Clips ComfyUI's SaveVideo writes (reported under "images", animated).
+VIDEO_MIME = {
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+    "mkv": "video/x-matroska",
+}
 #: How long ComfyUI may take to come up (importing PyTorch is slow the first time).
 START_TIMEOUT = 300.0
 LOG_TAIL = 200
@@ -448,6 +455,21 @@ class ComfyEngine:
                     code="engine_error",
                 )
 
+    def stage_input(self, source: Path | None, stem: str) -> str | None:
+        """Copy a picture into ComfyUI's input folder for a LoadImage node;
+        returns the name to give it (None when there is no picture)."""
+        if source is None:
+            return None
+        folder = self.paths.work("input")
+        folder.mkdir(parents=True, exist_ok=True)
+        name = f"{stem}{source.suffix.lower() or '.png'}"
+        shutil.copyfile(source, folder / name)
+        return name
+
+    def unstage_input(self, name: str | None) -> None:
+        if name is not None:
+            (self.paths.work("input") / name).unlink(missing_ok=True)
+
     def _collect(self, history: dict[str, Any]) -> list[GenerationOutput]:
         outputs = []
         root = self.paths.work("output").resolve()
@@ -458,19 +480,16 @@ class ComfyEngine:
                 path = (root / image.get("subfolder", "") / image["filename"]).resolve()
                 if root not in path.parents:
                     continue
-                target = self._services.media.temp_path(path.suffix or ".png")
+                target = self._services.media.temp_path(path.suffix.lower() or ".png")
                 shutil.move(str(path), target)
-                ext = target.suffix.lstrip(".").lower() or "png"
-                outputs.append(
-                    GenerationOutput(
-                        path=target,
-                        ext=ext,
-                        mime=f"image/{'jpeg' if ext == 'jpg' else ext}",
-                        kind="image",
-                    )
-                )
+                ext = target.suffix.lstrip(".") or "png"
+                if ext in VIDEO_MIME:
+                    outputs.append(GenerationOutput(target, ext, VIDEO_MIME[ext], "video"))
+                else:
+                    mime = f"image/{'jpeg' if ext == 'jpg' else ext}"
+                    outputs.append(GenerationOutput(target, ext, mime, "image"))
         if not outputs:
-            raise JobError("no_output", "ComfyUI finished without a picture.")
+            raise JobError("no_output", "ComfyUI finished without a file.")
         return outputs
 
     def installed_bytes(self) -> int:

@@ -70,6 +70,13 @@ def _on_cpu(variant: Variant, profile: HardwareProfile, why: str) -> Fit:
     return Fit(rating="experimental", engine=engine, on_cpu=True, reason=slow)
 
 
+def _compute(value: str | None) -> tuple[int, int] | None:
+    major, _, minor = (value or "").partition(".")
+    if not major.isdigit():
+        return None
+    return int(major), int(minor) if minor.isdigit() else 0
+
+
 def rate(variant: Variant, profile: HardwareProfile) -> Fit:
     """How ``variant`` suits ``profile`` (see the module notes)."""
     accelerator = profile.accelerator
@@ -77,6 +84,15 @@ def rate(variant: Variant, profile: HardwareProfile) -> Fit:
         return _on_cpu(variant, profile, "Needs a GPU.")
     if accelerator == "cuda" and profile.driver_ok is False:
         return _on_cpu(variant, profile, "The NVIDIA driver is too old; update it to use the GPU.")
+    if accelerator == "cuda" and variant.min_compute and profile.gpu is not None:
+        have = _compute(profile.gpu.compute_capability)
+        if have is not None and have < _compute(variant.min_compute):  # type: ignore[operator]
+            return _on_cpu(
+                variant,
+                profile,
+                f"Needs an NVIDIA GPU of compute {variant.min_compute} or newer "
+                f"(RTX 20-series and up); this one is {profile.gpu.compute_capability}.",
+            )
     engine = _engine_for(variant, accelerator) if accelerator in variant.accelerators else None
     if engine is None:
         return _on_cpu(

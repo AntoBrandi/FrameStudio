@@ -6,8 +6,10 @@ Cancel, model reuse, release and out-of-memory advice work without a GPU.
 - It logs Dynamic VRAM as on, or the legacy fallback with
   ``FRAMESTUDIO_FAKE_COMFY_LEGACY=1``.
 - A run sends ``progress`` per sampler step (``FRAMESTUDIO_FAKE_COMFY_STEP_SECONDS``
-  apart), writes a PNG to the output folder like ComfyUI's SaveImage, and
-  reports the loader nodes as cached when the same model ran last.
+  apart), writes a PNG to the output folder like ComfyUI's SaveImage (or, for
+  SaveVideo, a test-pattern MP4 of the workflow's length and frame rate, with
+  a tone when the video gets sound, made with ffmpeg), and reports the loader
+  nodes as cached when the same model ran last.
 - A prompt containing "force out of memory" fails with a CUDA out-of-memory
   error, one containing "force engine error" with an ordinary node error;
   ``/interrupt`` stops the run; ``/free`` unloads and is counted.
@@ -27,6 +29,9 @@ import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from PIL import Image, ImageDraw
+
+from framestudio.providers.base import GenerationRequest
+from framestudio.providers.mock import render_mp4
 
 STEP = float(os.environ.get("FRAMESTUDIO_FAKE_COMFY_STEP_SECONDS", "0.05"))
 LOADERS = {"UNETLoader", "UnetLoaderGGUF", "CLIPLoader", "VAELoader", "CheckpointLoaderSimple"}
@@ -50,27 +55,42 @@ def build(output: Path) -> FastAPI:
         if ws is not None:
             await ws.send_json({"type": kind, "data": data})
 
-    def save(prompt: dict[str, Any]) -> list[dict[str, str]]:
+    def save(prompt: dict[str, Any]) -> dict[str, Any]:
         prefix = "ComfyUI"
         width = height = 512
         text = ""
+        length, fps, video, sound = 25, 24, False, False
         for node in prompt.values():
             inputs = node.get("inputs", {})
-            if node.get("class_type") == "SaveImage":
+            kind = node.get("class_type")
+            if kind in ("SaveImage", "SaveVideo"):
                 prefix = inputs.get("filename_prefix", prefix)
+                video = kind == "SaveVideo"
             if "width" in inputs and isinstance(inputs["width"], int):
                 width, height = inputs["width"], inputs["height"]
-            if node.get("class_type") == "CLIPTextEncode":
+            if isinstance(inputs.get("length"), int):
+                length = inputs["length"]
+            if kind == "CreateVideo" and isinstance(inputs.get("fps"), int | float):
+                fps = inputs["fps"]
+                sound = "audio" in inputs
+            if kind == "CLIPTextEncode" and not text:
                 text = str(inputs.get("text", ""))
         state["counter"] += 1
         folder = output / Path(prefix).parent
         folder.mkdir(parents=True, exist_ok=True)
+        subfolder = str(Path(prefix).parent) if str(Path(prefix).parent) != "." else ""
+        size = (width // 8 * 2, height // 8 * 2)  # a quarter, kept even for the encoder
+        if video:
+            name = f"{Path(prefix).name}_{state['counter']:05}_.mp4"
+            request = GenerationRequest(mode="video", prompt=text, seed=state["counter"])
+            render_mp4(request, str(folder / name), size, (length - 1) / fps, tone=sound)
+            item = {"filename": name, "subfolder": subfolder, "type": "output"}
+            return {"images": [item], "animated": [True]}
         name = f"{Path(prefix).name}_{state['counter']:05}_.png"
-        image = Image.new("RGB", (width // 4, height // 4), (40, 90, 160))
+        image = Image.new("RGB", size, (40, 90, 160))
         ImageDraw.Draw(image).text((8, 8), f"fake comfy: {text[:40]}", fill=(255, 255, 255))
         image.save(folder / name)
-        subfolder = str(Path(prefix).parent) if str(Path(prefix).parent) != "." else ""
-        return [{"filename": name, "subfolder": subfolder, "type": "output"}]
+        return {"images": [{"filename": name, "subfolder": subfolder, "type": "output"}]}
 
     async def execute(prompt_id: str, client_id: str, prompt: dict[str, Any]) -> None:
         state["interrupt"] = False  # an interrupt stops the current run only
@@ -118,9 +138,9 @@ def build(output: Path) -> FastAPI:
                 "progress",
                 {"value": step, "max": steps, "prompt_id": prompt_id, "node": sampler},
             )
-        images = save(prompt)
+        saved = await asyncio.to_thread(save, prompt)
         state["runs"] += 1
-        history[prompt_id] = {"outputs": {"10": {"images": images}}, "status": {"completed": True}}
+        history[prompt_id] = {"outputs": {"10": saved}, "status": {"completed": True}}
         await send(client_id, "executing", {"node": None, "prompt_id": prompt_id})
 
     async def worker() -> None:

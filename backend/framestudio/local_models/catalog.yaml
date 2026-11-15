@@ -70,7 +70,7 @@ models:
         accelerators: [cuda, rocm, mps, vulkan]
         experimental_on: [rocm]
         cpu: experimental
-        curated_on: [6gb, apple-16gb]
+        curated_on: [apple-16gb]
       gguf-q6_k:
         label: GGUF Q6_K
         files: [zimage-turbo-q6k, qwen3-4b-fp8, zimage-vae]
@@ -94,6 +94,32 @@ models:
         accelerators: [cuda, rocm, mps, vulkan]
         experimental_on: [rocm]
         curated_on: [12gb, apple-24gb, apple-32gb]
+      fp8:
+        # ComfyUI's own fp8_e4m3fn cast of the BF16 model, saved by T5B (M3.6
+        # benchmark); FP8 compute only on RTX 40 and newer.
+        label: FP8 (e4m3fn)
+        files: [zimage-turbo-fp8, qwen3-4b-fp8, zimage-vae]
+        vram_gb: 8
+        vram_min_gb: 5
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
+      int8:
+        # Comfy-Org's INT8 (ConvRot) file: int8 tensor cores from RTX 20
+        # onward (M3.6 benchmark).
+        label: INT8 (ConvRot)
+        files: [zimage-turbo-int8, qwen3-4b-fp8, zimage-vae]
+        vram_gb: 8
+        vram_min_gb: 5
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui]
+        accelerators: [cuda]
+        min_compute: "7.5"
+        # M3.6 benchmark, RTX 3060 Laptop: 13 s a still against 28 s for GGUF Q4_K_M.
+        curated_on: [6gb]
       bf16:
         label: BF16 (full precision)
         files: [zimage-turbo-bf16, qwen3-4b-bf16, zimage-vae]
@@ -244,15 +270,17 @@ models:
     use: Short video drafts from text or a picture
     license: apache-2.0
     source: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B
+    # Every variant ran on the 6 GB RTX 3060 Laptop with Dynamic VRAM (M3.6
+    # benchmark: a 2 s 480p draft in about 2 minutes), hence the 6 GB minimum;
+    # RAM from the peaks measured there (11 to 17 GB).
     variants:
       gguf-q4_k_m:
         label: GGUF Q4_K_M
         files: [wan22-5b-q4km, umt5-xxl-fp8, wan22-vae]
         vram_gb: 10
-        vram_min_gb: 8
-        experimental_vram_gb: 6
-        ram_gb: 16
-        offload_ram_gb: 32
+        vram_min_gb: 6
+        ram_gb: 12
+        offload_ram_gb: 16
         engines: [comfyui]
         accelerators: [cuda, rocm, mps]
         experimental_on: [rocm, mps]
@@ -260,20 +288,34 @@ models:
         label: GGUF Q8_0
         files: [wan22-5b-q8, umt5-xxl-fp8, wan22-vae]
         vram_gb: 12
-        vram_min_gb: 9
-        ram_gb: 24
-        offload_ram_gb: 32
+        vram_min_gb: 6
+        ram_gb: 18
+        offload_ram_gb: 20
         engines: [comfyui]
         accelerators: [cuda, rocm, mps]
         experimental_on: [rocm, mps]
         curated_on: [12gb, 16gb]
+      fp8:
+        # Kijai's scaled FP8 (ComfyUI reads its scaled_fp8 marker natively; M3.6 benchmark).
+        label: FP8 (scaled)
+        # M3.6 benchmark, RTX 3060 Laptop: as fast as FP16, closer to it than GGUF Q4_K_M,
+        # the least RAM, a third smaller download.
+        curated_on: [6gb]
+        files: [wan22-ti2v-fp8, umt5-xxl-fp8, wan22-vae]
+        vram_gb: 12
+        vram_min_gb: 6
+        ram_gb: 12
+        offload_ram_gb: 16
+        engines: [comfyui]
+        accelerators: [cuda, rocm, mps]
+        experimental_on: [rocm, mps]
       fp16:
         label: FP16 (full precision)
         files: [wan22-5b-fp16, umt5-xxl-fp8, wan22-vae]
         vram_gb: 20
-        vram_min_gb: 12
-        ram_gb: 32
-        offload_ram_gb: 32
+        vram_min_gb: 6
+        ram_gb: 16
+        offload_ram_gb: 20
         engines: [comfyui]
         accelerators: [cuda, rocm, mps]
         experimental_on: [rocm]
@@ -288,7 +330,7 @@ models:
     variants:
       gguf-q3_k_m:
         label: GGUF Q3_K_M
-        files: [ltx25-q3km, ltx25-text, ltx25-vae, ltx25-audio-vae]
+        files: [ltx25-q3km, ltx25-text, ltx25-vae, ltx25-audio-vae, ltx25-upscaler]
         vram_gb: 16
         vram_min_gb: 12
         ram_gb: 32
@@ -298,7 +340,7 @@ models:
         experimental_on: [rocm, mps]
       gguf-q4_k_m:
         label: GGUF Q4_K_M
-        files: [ltx25-q4km, ltx25-text, ltx25-vae, ltx25-audio-vae]
+        files: [ltx25-q4km, ltx25-text, ltx25-vae, ltx25-audio-vae, ltx25-upscaler]
         vram_gb: 20
         vram_min_gb: 16
         ram_gb: 32
@@ -309,7 +351,7 @@ models:
         curated_on: [24gb]
       gguf-q8_0:
         label: GGUF Q8_0
-        files: [ltx25-q8, ltx25-text, ltx25-vae, ltx25-audio-vae]
+        files: [ltx25-q8, ltx25-text, ltx25-vae, ltx25-audio-vae, ltx25-upscaler]
         vram_gb: 28
         vram_min_gb: 24
         ram_gb: 48

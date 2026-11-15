@@ -146,6 +146,14 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   variant is downloaded, with live progress and Cancel. The model stays loaded between runs and
   is unloaded when another app claims the GPU (or with Free GPU memory); running out of GPU
   memory suggests a smaller variant. The offline demo runs a stand-in ComfyUI.
+- **Local models** (M3.6): Z-Image Turbo, FLUX.2 klein 4B, SDXL and FLUX.2 dev for stills, Wan 2.2
+  5B (480p drafts or 720p, from text or a start picture) and LTX-2.5 (with sound) for clips, each
+  following Comfy-Org's workflow and checked against the pinned ComfyUI. Which variant a tier gets
+  is measured, not assumed: `framestudio bench <model>` times each variant on your machine (cold and
+  warm, per step, GPU memory, RAM, closeness to full precision) and the catalog follows the
+  results; on the RTX 3060 Laptop, Comfy-Org's INT8 Z-Image makes a 1024×1024 still in 13 s,
+  twice as fast as GGUF. A clip drafted locally can be finished with a hosted model in one click
+  (Finish, in the viewer): its first frame, prompt and cinema settings go to Seedance.
 - **Test doubles ship with the product** (D8): the mock engine, a hosted "Mock cloud" model,
   fake local and remote jobs, a scripted fake LLM, a stand-in ComfyUI, and offline key checks
   (`FRAMESTUDIO_FAKE_PROVIDERS=1`, where keys starting `fs-test-ok` pass).

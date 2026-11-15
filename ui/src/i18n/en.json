@@ -190,7 +190,10 @@
     "turnToVideo": "Turn to video",
     "extend": "Extend from last frame",
     "extended": "The last frame is the start of the next clip",
-    "extendFailed": "Could not take the last frame: {{error}}"
+    "extendFailed": "Could not take the last frame: {{error}}",
+    "finish": "Finish with a hosted model",
+    "finished": "The draft's first frame and prompt are in the video composer, on {{model}}",
+    "finishFailed": "Could not hand the draft over: {{error}}"
   },
   "placeholder": {
     "studio": "Projects, briefs and the floating composer arrive with the Studio workspace.",

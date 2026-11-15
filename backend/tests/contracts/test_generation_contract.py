@@ -139,6 +139,11 @@ class LocalComfy:
         self.engine = fake_engine(services)
         services.engines[self.engine.id] = self.engine
         mark_installed(services, "z-image-turbo", "gguf-q4_k_m")
+        mark_installed(services, "wan2.2-ti2v-5b", "gguf-q4_k_m")
+        mark_installed(services, "flux2-klein-4b", "gguf-q4_k_m")
+        mark_installed(services, "sdxl-base", "fp16")
+        mark_installed(services, "flux2-dev", "gguf-q4_k_m")
+        mark_installed(services, "ltx-2.5", "gguf-q3_k_m")
 
     def make(self) -> ComfyProvider:
         return ComfyProvider(self.services, self.engine)  # type: ignore[arg-type]
@@ -198,9 +203,17 @@ HARNESSES = (
     Harness(
         "comfyui",
         COMFY.make,
-        ("z-image-turbo",),
+        ("z-image-turbo", "flux2-klein-4b", "sdxl", "flux2-dev"),
         failing={},
-        fast={"steps": 4},
+        fast={},
+        failing_prompt="force engine error",
+    ),
+    Harness(
+        "comfyui-video",
+        COMFY.make,
+        ("wan2.2-ti2v-5b", "ltx-2.5"),
+        failing={},
+        fast={},
         failing_prompt="force engine error",
     ),
 )

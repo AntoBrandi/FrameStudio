@@ -13,6 +13,7 @@ pinned ComfyUI; models are checked by the GPU smoke runs (M3.6).
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -25,9 +26,12 @@ from framestudio.config import Config
 from framestudio.engines.base import EngineRun
 from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.jobs.base import JobContext
+from framestudio.net import loopback_client
 from framestudio.services import Services
 
 from .conftest import TOKEN
+
+GOLDEN = Path(__file__).parent / "golden" / "comfy"
 
 pytestmark = [
     pytest.mark.anyio,
@@ -50,16 +54,22 @@ WORKFLOW = {
 }
 
 
+@pytest.fixture(scope="module")
+def comfy_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One installation for the module (or FRAMESTUDIO_REAL_COMFY_DIR's)."""
+    given = os.environ.get("FRAMESTUDIO_REAL_COMFY_DIR")
+    return Path(given) if given else tmp_path_factory.mktemp("comfyui")
+
+
 @pytest.fixture
-async def real(tmp_path: Path) -> AsyncIterator[tuple[Services, ComfyEngine]]:
+async def real(tmp_path: Path, comfy_root: Path) -> AsyncIterator[tuple[Services, ComfyEngine]]:
     config = Config(
         data_dir=tmp_path / "data", token=TOKEN, ui_dist=tmp_path / "ui", fake_hw="cpu-only"
     )
     app = create_app(config)
     services: Services = app.state.services
     services.connections.allow_download("github")
-    root = Path(os.environ.get("FRAMESTUDIO_REAL_COMFY_DIR") or tmp_path / "comfyui")
-    engine = ComfyEngine(services, root=root)
+    engine = ComfyEngine(services, root=comfy_root)
     try:
         yield services, engine
     finally:
@@ -102,3 +112,37 @@ async def test_real_comfyui_installs_starts_and_runs_on_the_cpu(
     await engine.release()
     await engine.stop()
     assert engine.state().status == "installed"
+
+
+async def test_every_template_is_valid_for_the_pinned_comfyui(
+    real: tuple[Services, ComfyEngine],
+) -> None:
+    """The golden workflows (tests/golden/comfy) pass ComfyUI's own checks:
+    node types, input names and values, and model file names, with empty
+    stand-ins for the files (ComfyUI validates a prompt before queueing it;
+    the queued runs then fail at once on the empty files)."""
+    services, engine = real
+    if not engine.installed:
+        await engine.install(_ctx(services))
+    for file_id, entry in services.local_catalog.files.items():
+        path = services.model_library.path(file_id)
+        if entry.folder != "llm":
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+    engine.paths.work("input").mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (64, 48)).save(engine.paths.work("input") / "fs-job1-start.png")
+    await engine.start()
+    problems = {}
+    async with loopback_client(engine._base, timeout=60) as client:
+        broken = json.loads((GOLDEN / "z-image-turbo-gguf-q4_k_m.json").read_text("utf-8"))
+        broken["7"]["inputs"]["sampler_name"] = "no-such-sampler"
+        refused = await client.post("/prompt", json={"prompt": broken})
+        assert refused.status_code == 400 and "7" in refused.json()["node_errors"]
+        for golden in sorted(GOLDEN.glob("*.json")):
+            workflow = json.loads(golden.read_text(encoding="utf-8"))
+            response = await client.post("/prompt", json={"prompt": workflow})
+            if response.status_code != 200:
+                problems[golden.name] = response.json().get("node_errors") or response.text
+            await client.post("/interrupt", json={})
+        await client.post("/queue", json={"clear": True})
+    assert not problems, json.dumps(problems, indent=1)[:4000]

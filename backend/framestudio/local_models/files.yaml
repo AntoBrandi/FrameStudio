@@ -103,21 +103,21 @@ files:
     bytes: 5400179040
     sha256: 57bece983817ab2f957546683bb670f13be7d99022d45674840cd999a050ea8f
   wan22-5b-fp16:
-    repo: Comfy-Org/Wan_2.2_ComfyUI_Repackaged
+    repo: Comfy-Org/Wan-2.2
     revision: ee6f4a40737a995bf5818954cfce6d59443b0f04
     path: split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
     folder: diffusion_models
     bytes: 9999658848
     sha256: 456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e
   umt5-xxl-fp8:
-    repo: Comfy-Org/Wan_2.2_ComfyUI_Repackaged
+    repo: Comfy-Org/Wan-2.2
     revision: ee6f4a40737a995bf5818954cfce6d59443b0f04
     path: split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
     folder: text_encoders
     bytes: 6735906897
     sha256: c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68
   wan22-vae:
-    repo: Comfy-Org/Wan_2.2_ComfyUI_Repackaged
+    repo: Comfy-Org/Wan-2.2
     revision: ee6f4a40737a995bf5818954cfce6d59443b0f04
     path: split_files/vae/wan2.2_vae.safetensors
     folder: vae
@@ -284,3 +284,31 @@ files:
     folder: llm
     bytes: 453974304
     sha256: 30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d
+  zimage-turbo-fp8:
+    repo: T5B/Z-Image-Turbo-FP8
+    revision: e523072dbf1bcc797fcd1908d331a4905e278ab8
+    path: z-image-turbo-fp8-e4m3fn.safetensors
+    folder: diffusion_models
+    bytes: 6154974440
+    sha256: 0825d3cd7588ef1ccc5bd60c427005e407a1e2316beb00f9d58dcae1e9492462
+  zimage-turbo-int8:
+    repo: Comfy-Org/Z-Image-Turbo
+    revision: 6fc90a3b1b653e935a0d175e260736de25b84df5
+    path: split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors
+    folder: diffusion_models
+    bytes: 6201001296
+    sha256: be517ebd47c912a5626a588e1aeea43e6be4a43c0cdcd2b48a2a780d9f358635
+  wan22-ti2v-fp8:
+    repo: Kijai/WanVideo_comfy_fp8_scaled
+    revision: 033a4e487f60220b3d6e469599a6aebc46e13cee
+    path: TI2V/Wan2_2-TI2V-5B_fp8_e4m3fn_scaled_KJ.safetensors
+    folder: diffusion_models
+    bytes: 5277255650
+    sha256: a83f54a2450d5471e5721e59ab556afa2d8793e30280713e3796b254c5286b48
+  ltx25-upscaler:
+    repo: unsloth/LTX-2.5-GGUF
+    revision: ac3c540c6025903784336e99b2dc179385c4c3b7
+    path: latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+    folder: latent_upscale_models
+    bytes: 995778752
+    sha256: eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8

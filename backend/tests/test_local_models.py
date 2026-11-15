@@ -4,6 +4,8 @@ one, and no curated variant exceeds its tier's VRAM or RAM."""
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -84,7 +86,8 @@ EXPECTED = {
     "old-driver-rtx2070-8gb": ("api_first", {}),
     "rx7900xtx-rocm-24gb": ("api_first", {}),
     "m1-8gb": ("api_first", {}),
-    "laptop-rtx3060-6gb": ("hybrid", {"image-starter": "z-image-turbo/gguf-q4_k_m"}),
+    # INT8 since the M3.6 benchmark on this laptop (13 s a still, GGUF Q4_K_M 28 s).
+    "laptop-rtx3060-6gb": ("hybrid", {"image-starter": "z-image-turbo/int8"}),
     "desktop-rtx4060-8gb": ("hybrid", {"image-starter": "z-image-turbo/gguf-q6_k"}),
     "rtx3080-10gb": ("hybrid", {"image-starter": "z-image-turbo/gguf-q6_k"}),
     "rtx3060-12gb": (
@@ -204,9 +207,7 @@ def test_the_6gb_laptop_in_detail() -> None:
         next(p for p in advice.packs if p.id == pack_id)
         for pack_id in ("image-starter", "edit-tools", "image-quality", "video-drafts")
     )
-    assert starter.bytes == CATALOG.variant_bytes(
-        CATALOG.models["z-image-turbo"].variants["gguf-q4_k_m"]
-    )
+    assert starter.bytes == CATALOG.variant_bytes(CATALOG.models["z-image-turbo"].variants["int8"])
     assert tools.rating == "fits" and len(tools.models) == 4
     # Offered, not preselected: FLUX.2 klein fits; FLUX.2 dev and SDXL are extras.
     assert not quality.preselected and quality.models[0].model_id == "flux2-klein-4b"
@@ -215,8 +216,10 @@ def test_the_6gb_laptop_in_detail() -> None:
         "flux2-dev",
         "sdxl-base",
     }
-    # Video drafts only as an experiment, thanks to 37 GB of RAM (the plan's ≥32 GB).
-    assert video.rating == "experimental" and video.models[0].model_id == "wan2.2-ti2v-5b"
+    # Video drafts run, offloading (M3.6 measured 2 minutes for a 2 s 480p draft):
+    # offered, not preselected on this tier.
+    assert video.rating == "offload" and video.models[0].model_id == "wan2.2-ti2v-5b"
+    assert video.models[0].variant.variant_id == "fp8" and not video.preselected
     assert advice.covers == {
         "stills": "local", "edits": "api", "video": "api", "tools": "local", "director": "api",
     }  # fmt: skip
@@ -230,13 +233,11 @@ def test_fit_reasons() -> None:
     assert rate(z["gguf-q4_k_m"], laptop).rating == "fits"
     assert rate(z["gguf-q8_0"], laptop).rating == "offload"
     assert "at least 8 GB of GPU memory" in rate(z["bf16"], laptop).reason
-    assert rate(wan, laptop).rating == "experimental"
-    small_ram = laptop.model_copy(update={"ram_gb": 16.0})
-    assert rate(wan, small_ram).reason == (
-        "Needs 32 GB of RAM to run with 6 GB of GPU memory; this machine has 16 GB."
-    )
-    eight = laptop.model_copy(update={"vram_gb": 8.0, "ram_gb": 16.0})
-    assert rate(wan, eight).reason.startswith("Needs 32 GB of RAM to run with 8 GB")
+    assert rate(wan, laptop).rating == "offload"  # measured there (M3.6)
+    small_ram = laptop.model_copy(update={"ram_gb": 12.0})
+    assert rate(wan, small_ram).reason == "Needs 16 GB of RAM to offload; this machine has 12 GB."
+    eight = laptop.model_copy(update={"vram_gb": 8.0, "ram_gb": 12.0})
+    assert rate(wan, eight).reason == "Needs 16 GB of RAM to offload; this machine has 12 GB."
     qie = CATALOG.models["qwen-image-edit-2511"].variants["gguf-q3_k_m"]
     twelve = laptop.model_copy(update={"vram_gb": 12.0, "ram_gb": 24.0})
     assert "Needs 32 GB of RAM to offload" in rate(qie, twelve).reason
@@ -306,6 +307,14 @@ def test_the_setup_api(config: Config, monkeypatch: pytest.MonkeyPatch) -> None:
         models = client.get("/api/local-models").json()
         assert len(models) == len(CATALOG.models)
         z = next(m for m in models if m["model_id"] == "z-image-turbo")
-        assert len(z["variants"]) == 4 and z["license"]["commercial"] == "yes"
+        assert len(z["variants"]) == len(CATALOG.models["z-image-turbo"].variants)
+        assert z["license"]["commercial"] == "yes"
         flux_dev = next(m for m in models if m["model_id"] == "flux2-dev")
         assert flux_dev["license"]["accept"] is True and flux_dev["license"]["commercial"] == "no"
+
+
+def test_every_pinned_file_has_a_real_checksum() -> None:
+    """A gated repository hides the SHA-256 (M3.6 caught a masked one)."""
+    for file_id, entry in CATALOG.files.items():
+        assert re.fullmatch(r"[0-9a-f]{64}", entry.sha256), file_id
+        assert re.fullmatch(r"[0-9a-f]{40}", entry.revision), file_id

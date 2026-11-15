@@ -233,6 +233,23 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   `z-image-turbo/test-tiny` variant (`test_catalog.yaml` `variants:`). Test helpers:
   `tests/comfy_fixtures.py`; goldens `tests/golden/comfy/`; the real ComfyUI on the CPU:
   `FRAMESTUDIO_REAL_COMFY=1 uv run pytest tests/test_engines_real.py -s` (nightly CI, ~3 GB).
+- Local model templates (M3.6): `engines/comfyui/templates/` — `z_image_turbo`, `flux2_klein`
+  (distilled, 4 steps), `sdxl`, `flux2_dev`, `wan22_ti2v` (video, optional start picture), `ltx25`
+  (two-stage with the latent upscaler, sound; no prompt rewriter), each from Comfy-Org's
+  workflow_templates; catalog entries `z-image-turbo`, `flux2-klein-4b`, `sdxl`, `flux2-dev`,
+  `wan2.2-ti2v-5b`, `ltx-2.5` (`local_model` + `template`). Binding: `_meta.optional` drops a node
+  without its value, `_meta.passthrough` reroutes links to one of its inputs; `placeholders(name)`;
+  the provider passes only a template's values (`role_for`: an audio VAE, the upscaler;
+  `NEGATIVE_DEFAULTS`; video = 24 fps, `seconds*24+1` frames, 480p drafts or 720p; LTX's first
+  pass at half size). The engine collects SaveVideo clips (reported as animated "images"). Goldens
+  per catalog model × variant in `tests/golden/comfy/`; `test_engines_real.py` posts every golden
+  to the pinned ComfyUI with empty stand-in files (it validates before queueing). Benchmark:
+  `framestudio bench <model> --reference <variant> --data-dir …` (`engines/comfyui/bench.py`:
+  fresh ComfyUI per variant, cold/warm wall time, s/step, peak VRAM via nvidia-smi, peak RSS,
+  block-SSIM to the reference) writes `local_models/benchmarks.yaml`; `pick` chooses the curated
+  variant and a test checks the catalog follows it. Pins: `scripts/hf_files.py` refuses masked
+  (gated-repo) checksums. Finish (draft locally, finish with the API): `finishDraft` in
+  `features/generate/handoffs.ts` and the viewer's `handoff-finish` on clips a local model made.
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

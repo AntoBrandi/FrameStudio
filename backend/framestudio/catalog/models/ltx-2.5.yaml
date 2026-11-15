@@ -1,0 +1,49 @@
+# LTX-2.5 (distilled) on this machine (M3.6), for 16 GB GPUs and up:
+# Comfy-Org's two-stage workflow (half size, 2x latent upscale, refine) with
+# synchronized sound, at 720p and 24 fps; without its prompt rewriter.
+id: ltx-2.5
+name: LTX-2.5 (local)
+description: Clips with synchronized sound from text or a start picture, for large GPUs. Needs the local engine and a downloaded variant.
+provider: comfyui
+runtime: local
+modes: [video]
+capabilities: [text_to_video, image_to_video, native_audio]
+params:
+  aspect:
+    type: enum
+    label: Aspect ratio
+    values: ["16:9", "9:16", "1:1"]
+    default: "16:9"
+    control: pills
+  duration:
+    type: integer
+    label: Duration
+    unit: s
+    min: 1
+    max: 10
+    default: 5
+    control: stepper
+  audio:
+    type: boolean
+    label: Sound
+    default: true
+    control: toggle
+    help: LTX-2.5 makes the sound with the picture.
+limits:
+  max_references: 0
+  max_batch: 1
+license:
+  kind: open_weights
+  name: LTX-2 Community License
+  commercial_use: restricted
+  credit: Lightricks
+  source_url: https://huggingface.co/Lightricks/LTX-2.5
+  notes: Free, including commercial use, for organisations under USD 10M annual revenue.
+tags: [local, ltx]
+auto_rank: 14
+prompt_profile: generic
+local_model: ltx-2.5
+template: ltx25
+fixtures:
+  - mode: video
+    params: { aspect: "16:9", duration: 1, audio: true }

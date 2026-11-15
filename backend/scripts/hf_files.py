@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,9 @@ def resolve(repo: str, path: str) -> dict[str, Any]:
     sha = (entry.get("lfs") or {}).get("oid")
     if not sha:
         raise SystemExit(f"{repo}/{path} is not an LFS file; no SHA-256 to pin")
+    if not re.fullmatch(r"[0-9a-f]{64}", sha):
+        # Gated repositories answer anonymous readers with a masked oid.
+        raise SystemExit(f"{repo}/{path}: the Hub hid its SHA-256 ({sha[:8]}…); gated repo?")
     return {"revision": revision, "bytes": entry["size"], "sha256": sha}
 
 

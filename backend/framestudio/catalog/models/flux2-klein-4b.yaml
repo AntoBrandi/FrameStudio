@@ -1,0 +1,41 @@
+# FLUX.2 [klein] 4B on this machine (M3.6): Comfy-Org's text-to-image
+# workflow for the distilled model (4 steps, CFG 1, euler, Flux2Scheduler).
+id: flux2-klein-4b
+name: FLUX.2 klein 4B (local)
+description: Fast stills in four steps, on this machine. Needs the local engine and a downloaded variant.
+provider: comfyui
+runtime: local
+modes: [image]
+capabilities: [text_to_image]
+params:
+  aspect:
+    type: enum
+    label: Aspect ratio
+    values: ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"]
+    default: "1:1"
+    control: pills
+  steps:
+    type: integer
+    label: Steps
+    min: 2
+    max: 12
+    default: 4
+    advanced: true
+    control: stepper
+    help: The distilled klein model is made for four steps.
+limits:
+  max_batch: 4
+license:
+  kind: open_weights
+  name: Apache 2.0
+  commercial_use: "yes"
+  credit: Black Forest Labs
+  source_url: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+tags: [local, flux]
+auto_rank: 12
+prompt_profile: generic
+local_model: flux2-klein-4b
+template: flux2_klein
+fixtures:
+  - mode: image
+    params: { aspect: "4:3" }

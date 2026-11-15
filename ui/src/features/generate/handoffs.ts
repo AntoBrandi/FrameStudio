@@ -1,5 +1,5 @@
 import { type AssetOut, errorMessage, fetchClient } from "@/api/client";
-import type { Mode, Params } from "./params";
+import type { Mode, ModelOut, Params } from "./params";
 import { type Reference, toReference } from "./ReferenceTray";
 import { AUTO, NO_ATTACHMENTS, paramsKey, type ShotSpec, useComposerStore } from "./store";
 import { type Token, tokensFromText } from "./tokens";
@@ -73,6 +73,59 @@ export async function extendClip(asset: AssetOut): Promise<void> {
     store.setDraft("video", promptOf(spec));
     store.setShot("video", (spec.shot as ShotSpec | null | undefined) ?? null);
   }
+}
+
+type Model = Pick<ModelOut, "id" | "runtime" | "modes" | "capabilities" | "available" | "provider" | "name" | "params">;
+
+/** Whether ``asset`` is a clip a local model drafted (M3.6): those can be
+ * finished with a hosted model. */
+export function isLocalDraft(asset: AssetOut, models: Model[]): boolean {
+  const model = models.find((m) => m.id === asset.generation?.model_id);
+  return asset.kind === "video" && model?.runtime === "local";
+}
+
+/** The hosted model a draft is finished with: one that starts clips from a
+ * picture, connected first, Seedance before others (plan step M3.6). */
+export function finisherFor(models: Model[]): Model | null {
+  const candidates = models.filter(
+    (m) => m.runtime === "api" && m.modes.includes("video") && m.capabilities.includes("image_to_video"),
+  );
+  candidates.sort(
+    (a, b) =>
+      Number(!a.available) - Number(!b.available) ||
+      Number(a.provider !== "byteplus") - Number(b.provider !== "byteplus") ||
+      a.name.localeCompare(b.name),
+  );
+  return candidates[0] ?? null;
+}
+
+/** Finish (M3.6): a local draft's first frame starts a clip on a hosted
+ * model, with the draft's prompt and cinema controls (and its aspect ratio
+ * where the model offers it). Returns the model chosen; throws with the
+ * reason when the frame cannot be taken. */
+export async function finishDraft(asset: AssetOut, models: Model[]): Promise<Model> {
+  const target = finisherFor(models);
+  if (!target) throw new Error("No hosted video model starts from a picture.");
+  const { data, error } = await fetchClient.POST("/api/assets/{asset_id}/frame", {
+    params: { path: { asset_id: asset.id } },
+    body: { which: "first" },
+  });
+  if (error || !data) throw new Error(errorMessage(error));
+  const store = useComposerStore.getState();
+  store.setKeyframeFirst(false);
+  store.setModel("video", target.id);
+  store.setAttachments("video", { ...NO_ATTACHMENTS, start: toReference(data) });
+  const spec = asset.generation;
+  if (spec) {
+    store.setDraft("video", promptOf(spec));
+    store.setShot("video", (spec.shot as ShotSpec | null | undefined) ?? null);
+    const aspect = (spec.params as Params | null | undefined)?.aspect;
+    const choices = (target.params as Record<string, { values?: unknown[] }>).aspect?.values ?? [];
+    if (aspect !== undefined && choices.includes(aspect)) {
+      store.setParams(target.id, "video", { ...(store.params[paramsKey(target.id, "video")] ?? {}), aspect });
+    }
+  }
+  return target;
 }
 
 export { paramsKey };

@@ -22,7 +22,7 @@ import yaml
 from fastapi.testclient import TestClient
 
 from framestudio.app import create_app
-from framestudio.catalog import validate_params
+from framestudio.catalog import load_catalog, validate_params
 from framestudio.config import Config
 from framestudio.engines.base import EngineRun, GpuLane
 from framestudio.engines.comfyui.binding import SIZES, BindingError, bind, template
@@ -47,6 +47,7 @@ from framestudio.engines.comfyui.provider import ComfyProvider
 from framestudio.engines.mock import MockEngine
 from framestudio.hardware import simulated_profiles
 from framestudio.jobs.base import JobContext, JobError
+from framestudio.local_models import local_catalog
 from framestudio.net import loopback_client
 from framestudio.providers.base import GenerationRequest, ProviderError
 from framestudio.services import Services
@@ -228,27 +229,60 @@ def _request(services: Services, prompt: str = "a lighthouse at dusk", **params:
     )
 
 
-@pytest.mark.parametrize(
-    ("variant", "aspect", "tiled"),
-    [("gguf-q4_k_m", "16:9", False), ("bf16", "1:1", False), ("gguf-q6_k", "9:16", True)],
-)
-def test_golden_workflows(services: Services, variant: str, aspect: str, tiled: bool) -> None:
-    """A catalog request becomes this exact ComfyUI workflow."""
+def _local_cases() -> list[Any]:
+    """Every catalog model that runs on ComfyUI, with every variant of its
+    local model; video models also from a start picture; one tiled decode."""
+    catalog, local = load_catalog(), local_catalog()
+    cases = []
+    for spec in catalog.all():
+        if spec.template is None or spec.local_model is None:
+            continue
+        for variant in local.models[spec.local_model].variants:
+            cases.append(pytest.param(spec.id, variant, False, False, id=f"{spec.id}-{variant}"))
+        first = next(iter(local.models[spec.local_model].variants))
+        if spec.modes == ["video"]:
+            cases.append(pytest.param(spec.id, first, True, False, id=f"{spec.id}-{first}-start"))
+    cases.append(pytest.param("z-image-turbo", "gguf-q6_k", False, True, id="z-image-tiled"))
+    return cases
+
+
+@pytest.mark.parametrize(("model", "variant", "start", "tiled"), _local_cases())
+def test_golden_workflows(
+    services: Services, tmp_path: Path, model: str, variant: str, start: bool, tiled: bool
+) -> None:
+    """A catalog request becomes this exact ComfyUI workflow, per variant
+    (rewrite with FRAMESTUDIO_UPDATE_GOLDEN=1)."""
     provider = ComfyProvider(services, fake_engine(services))
-    spec = services.catalog.get("z-image-turbo")
+    spec = services.catalog.get(model)
     assert spec is not None and spec.template is not None
-    values = provider.values(spec, variant, _request(services, aspect=aspect), "framestudio/job1")
+    mode = spec.modes[0]
+    params = {"aspect": "16:9"} if mode == "image" else {"aspect": "16:9", "duration": 2}
+    request = GenerationRequest(
+        mode=mode,
+        prompt="a lighthouse at dusk",
+        seed=1234,
+        params=validate_params(spec, mode, params),
+        model=spec.id,
+    )
+    picture = "fs-job1-start.png" if start else None
+    values = provider.values(spec, variant, request, "framestudio/job1", picture)
     workflow = bind(spec.template, values, tiled_vae=tiled)
-    name = f"z_image_turbo-{variant}-{aspect.replace(':', 'x')}{'-tiled' if tiled else ''}"
+    name = f"{model}-{variant}{'-start' if start else ''}{'-tiled' if tiled else ''}"
     path = GOLDEN / f"{name}.json"
     if UPDATE or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(workflow, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     assert workflow == json.loads(path.read_text(encoding="utf-8"))
     loaders = {n["class_type"] for n in workflow.values()}
-    assert ("UnetLoaderGGUF" in loaders) == variant.startswith("gguf")
-    assert ("VAEDecodeTiled" in loaders) == tiled
+    files = [str(v) for n in workflow.values() for v in n["inputs"].values() if isinstance(v, str)]
+    assert ("UnetLoaderGGUF" in loaders) == any(f.endswith(".gguf") for f in files)
+    assert ("VAEDecodeTiled" in loaders) == (tiled or spec.template == "ltx25")
+    assert ("LoadImage" in loaders) == start
     assert all("_meta" not in node for node in workflow.values())
+    for node in workflow.values():  # every link points at a node that is there
+        for value in node["inputs"].values():
+            if isinstance(value, list) and len(value) == 2 and isinstance(value[0], str):
+                assert value[0] in workflow
 
 
 def test_binding_refuses_missing_and_unplaced_values() -> None:
@@ -273,9 +307,11 @@ def test_binding_refuses_missing_and_unplaced_values() -> None:
 
 
 def test_sizes_suit_the_model() -> None:
-    for width, height in SIZES.values():
-        assert width % 64 == 0 and height % 64 == 0
+    for aspect, (width, height) in SIZES.items():
+        assert width % 32 == 0 and height % 32 == 0
         assert 0.8e6 < width * height < 1.1e6
+        w, h = (int(x) for x in aspect.split(":"))
+        assert width / height == pytest.approx(w / h, rel=0.03), aspect
 
 
 # ---------------------------------------------------------------- installer
@@ -776,3 +812,73 @@ def test_engines_need_the_token(client: TestClient) -> None:
 
 def test_unknown_engine_is_404(authed: TestClient) -> None:
     assert authed.post("/api/engines/nope/start").status_code == 404
+
+
+# ---------------------------------------------------------------- benchmark (M3.6)
+
+
+@pytest.mark.anyio
+async def test_benchmark_runs_on_the_stand_in(
+    comfy: tuple[Services, ComfyEngine, ComfyProvider], tmp_path: Path
+) -> None:
+    from framestudio.engines.comfyui import bench
+
+    services, _engine, _provider = comfy
+    for variant in ("gguf-q4_k_m", "bf16"):
+        mark_installed(services, "z-image-turbo", variant)
+    entry = await bench.bench_model(
+        services, "z-image-turbo", ["gguf-q4_k_m", "bf16"], "bf16", 2, tmp_path, say=lambda _: None
+    )
+    rows = entry["variants"]
+    q4 = rows["gguf-q4_k_m"]
+    assert q4["runs"] == 2 and q4["error"] is None
+    assert q4["cold_s"] > 0 and q4["warm_s"] > 0 and q4["step_s"] > 0
+    assert q4["similarity"] is not None and rows["bf16"]["similarity"] is None
+    assert entry["settings"] == {"aspect": "1:1", "steps": 8, "runs": 2, "seed": 1234}
+    assert bench.pick(rows, "bf16") in rows
+    results = tmp_path / "benchmarks.yaml"
+    bench.save("test-gpu-6gb", {"tier": "6gb"}, "z-image-turbo", entry, results)
+    saved = yaml.safe_load(results.read_text())
+    assert saved["machines"]["test-gpu-6gb"]["models"]["z-image-turbo"]["reference"] == "bf16"
+
+
+def test_pick_takes_the_fastest_close_enough_variant() -> None:
+    from framestudio.engines.comfyui.bench import pick
+
+    rows = {
+        "bf16": {"warm_s": 60.0, "download_gb": 20, "similarity": None, "error": None},
+        "fp8": {"warm_s": 25.0, "download_gb": 12, "similarity": 0.93, "error": None},
+        "q4": {"warm_s": 20.0, "download_gb": 9, "similarity": 0.85, "error": None},  # drifts
+        "q6": {"warm_s": 24.0, "download_gb": 11, "similarity": 0.92, "error": None},
+        "q8": {"warm_s": None, "download_gb": 15, "similarity": None, "error": "out_of_memory"},
+    }
+    assert pick(rows, "bf16") == "q6"  # q4 is faster but drifts from the reference
+    rows["fp8"]["warm_s"] = 23.5  # within 5% of the fastest: equal, the smaller download wins
+    assert pick(rows, "bf16") == "q6"
+    rows["fp8"]["download_gb"] = 10
+    assert pick(rows, "bf16") == "fp8"
+    rows["bf16"]["warm_s"] = 23.0  # the reference itself can win, if it is also the smallest
+    assert pick(rows, "bf16") == "fp8"
+    assert pick({"x": {"warm_s": None, "error": "oom", "download_gb": 1}}, None) is None
+
+
+def test_the_catalog_follows_the_benchmark() -> None:
+    """For every machine benchmarked (local_models/benchmarks.yaml), the
+    variant curated for its tier is the one ``pick`` chooses, and only it."""
+    from framestudio.engines.comfyui.bench import RESULTS, pick
+
+    data = yaml.safe_load(RESULTS.read_text(encoding="utf-8"))
+    catalog, local = load_catalog(), local_catalog()
+    checked = 0
+    for machine in data["machines"].values():
+        tier = machine["machine"]["tier"]
+        for model_id, entry in machine["models"].items():
+            spec = catalog.get(model_id)
+            assert spec is not None and spec.local_model is not None
+            winner = pick(entry["variants"], entry["reference"])
+            assert winner is not None, model_id
+            variants = local.models[spec.local_model].variants
+            curated = [v for v, variant in variants.items() if tier in variant.curated_on]
+            assert curated == [winner], (model_id, tier, curated, winner)
+            checked += 1
+    assert checked

@@ -20,6 +20,7 @@ import {
   RotateCw,
   SkipBack,
   SkipForward,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,7 +33,15 @@ import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/misc";
 import { shellBridge } from "@/lib/shell";
 import { cn, formatBytes } from "@/lib/utils";
-import { addAsReference, extendClip, pageOf, recreate, turnToVideo } from "@/features/generate/handoffs";
+import {
+  addAsReference,
+  extendClip,
+  finishDraft,
+  isLocalDraft,
+  pageOf,
+  recreate,
+  turnToVideo,
+} from "@/features/generate/handoffs";
 import { GradeDialog } from "@/features/cinema/PalettePicker";
 import { AUTO, useComposerStore } from "@/features/generate/store";
 import type { Mode } from "@/features/generate/params";
@@ -294,6 +303,17 @@ export function AssetViewer({ asset, items, projectId, onNavigate, onClose, onSe
     toast.success(t("viewer.extended"));
     goTo("video");
   }
+  async function finish() {
+    if (!asset) return;
+    try {
+      const target = await finishDraft(asset, models);
+      toast.success(t("viewer.finished", { model: target.name }));
+    } catch (error) {
+      toast.error(t("viewer.finishFailed", { error: errorMessage(error) }));
+      return;
+    }
+    goTo("video");
+  }
   function handOff(kind: "recreate" | "reference" | "video") {
     if (!asset) return;
     if (kind === "recreate") {
@@ -433,6 +453,9 @@ export function AssetViewer({ asset, items, projectId, onNavigate, onClose, onSe
               : null}
             {!trashed && asset.kind === "video"
               ? action(t("viewer.extend"), <FastForward />, () => void extend(), "handoff-extend")
+              : null}
+            {!trashed && isLocalDraft(asset, models)
+              ? action(t("viewer.finish"), <Sparkles />, () => void finish(), "handoff-finish")
               : null}
             {!trashed && asset.kind === "image" ? (
               <>
