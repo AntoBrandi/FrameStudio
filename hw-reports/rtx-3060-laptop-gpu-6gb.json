@@ -21,8 +21,50 @@
     "torch": "2.14.1+cu130",
     "python": "3.13.18"
   },
-  "engine_start_s": 5.6,
+  "engine_start_s": 5.5,
   "runs": [
+    {
+      "model": "flux2-klein-4b",
+      "local_model": "flux2-klein-4b",
+      "variant": "gguf-q4_k_m",
+      "mode": "image",
+      "settings": {
+        "aspect": "1:1",
+        "steps": 4
+      },
+      "width": 1024,
+      "height": 1024,
+      "frames": 1,
+      "steps": 4,
+      "runs": 2,
+      "cold_s": 13.4,
+      "warm_s": 12.0,
+      "step_s": 1.76,
+      "peak_vram_gb": 5.38,
+      "peak_ram_gb": 5.42,
+      "error": null
+    },
+    {
+      "model": "sdxl",
+      "local_model": "sdxl-base",
+      "variant": "fp16",
+      "mode": "image",
+      "settings": {
+        "aspect": "1:1",
+        "steps": 25
+      },
+      "width": 1024,
+      "height": 1024,
+      "frames": 1,
+      "steps": 25,
+      "runs": 2,
+      "cold_s": 23.8,
+      "warm_s": 19.8,
+      "step_s": 0.7,
+      "peak_vram_gb": 5.28,
+      "peak_ram_gb": 4.05,
+      "error": null
+    },
     {
       "model": "z-image-turbo",
       "local_model": "z-image-turbo",
@@ -93,32 +135,12 @@
   ],
   "skipped": [
     {
-      "local_model": "flux2-klein-4b",
-      "variant": "gguf-q4_k_m",
-      "reason": "Not downloaded on this machine."
-    },
-    {
-      "local_model": "sdxl-base",
-      "variant": "fp16",
-      "reason": "Not downloaded on this machine."
-    },
-    {
       "local_model": "birefnet",
       "variant": "default",
       "reason": "No local workflow for it yet."
     },
     {
-      "local_model": "rife",
-      "variant": "default",
-      "reason": "No local workflow for it yet."
-    },
-    {
       "local_model": "depth-anything-3-small",
-      "variant": "default",
-      "reason": "No local workflow for it yet."
-    },
-    {
-      "local_model": "realesrgan-x4",
       "variant": "default",
       "reason": "No local workflow for it yet."
     },
@@ -131,6 +153,16 @@
       "local_model": "qwen3-vl-4b",
       "variant": "gguf-q4_k_m",
       "reason": "Runs on llama.cpp, which FrameStudio does not run yet."
+    },
+    {
+      "local_model": "realesrgan-x4",
+      "variant": "default",
+      "reason": "No local workflow for it yet."
+    },
+    {
+      "local_model": "rife",
+      "variant": "default",
+      "reason": "No local workflow for it yet."
     }
   ]
 }
