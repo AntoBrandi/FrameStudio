@@ -29,7 +29,7 @@ export function InspectorPortal({ children }: { children: ReactNode }) {
   return createPortal(children, target);
 }
 
-function useEventsBridge() {
+export function useEventsBridge() {
   const queryClient = useQueryClient();
   const needsToken = useAuthStore((s) => s.needsToken);
   const setNeedsToken = useAuthStore((s) => s.setNeedsToken);
@@ -45,9 +45,11 @@ function useEventsBridge() {
         const ok = job.state === "succeeded";
         const message = t(ok ? "jobs.finished" : "jobs.failed", { title: job.title });
         // On the Image and Video pages, and in a project's workspace, the feed
-        // or the in-progress strip already shows how a generation ended.
+        // or the in-progress strip already shows how a generation ended; setup
+        // (M3.5) shows its downloads and first image itself.
         const feedVisible =
-          job.kind.startsWith("generate") && /^\/(image|video|studio\/[^/]+)(\/|$)/.test(window.location.pathname);
+          (job.kind.startsWith("generate") && /^\/(image|video|studio\/[^/]+)(\/|$)/.test(window.location.pathname)) ||
+          window.location.pathname === "/setup";
         if (!feedVisible && job.state !== "cancelled") {
           if (ok) toast.success(message);
           else toast.error(message, { description: job.error_message ?? undefined });

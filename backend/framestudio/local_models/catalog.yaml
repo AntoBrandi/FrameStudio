@@ -508,7 +508,7 @@ packs:
     preselect_on: [12gb, 16gb, 24gb, 32gb+, apple-64gb+]
   offline-director:
     name: Offline Director
-    description: A small language model on this machine, for the Director and captions without a key (arrives with M6.7)
+    description: A small language model on this machine, for the Director and captions without a key (coming in a later version)
     pick: best
     models: [gemma-4-e4b, qwen3-vl-4b]
     covers: [director]

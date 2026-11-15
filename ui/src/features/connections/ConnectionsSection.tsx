@@ -194,7 +194,7 @@ function CapField({ connection, onSaved }: { connection: Connection; onSaved: ()
   );
 }
 
-function ConnectionCard({ connection, onChanged }: { connection: Connection; onChanged: () => void }) {
+export function ConnectionCard({ connection, onChanged }: { connection: Connection; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const [replacing, setReplacing] = useState(false);
   const [confirming, setConfirming] = useState(false);

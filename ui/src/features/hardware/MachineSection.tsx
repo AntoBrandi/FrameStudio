@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Cpu, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { TFunction } from "i18next";
@@ -38,6 +39,7 @@ export function MachineSection() {
   const { data } = $api.useQuery("get", "/api/hardware");
   const patch = $api.useMutation("patch", "/api/settings");
   const [reading, setReading] = useState(false);
+  const navigate = useNavigate();
   if (!data) return null;
   const { profile, tiers } = data;
   const gpu = profile.gpu;
@@ -155,6 +157,15 @@ export function MachineSection() {
         </select>
       </label>
       <p className="text-xs text-muted">{t("machine.tierHelp")}</p>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-fit"
+        onClick={() => void navigate({ to: "/setup" })}
+        data-testid="setup-again"
+      >
+        {t("wizard.again")}
+      </Button>
       <div className="border-t border-line pt-4">
         <LocalEngines />
       </div>

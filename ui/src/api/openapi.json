@@ -175,6 +175,16 @@
             "title": "Remote Access",
             "type": "boolean"
           },
+          "setup": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "skipped",
+              "done"
+            ],
+            "title": "Setup",
+            "type": "string"
+          },
           "theme": {
             "default": "dark",
             "enum": [
@@ -198,7 +208,8 @@
           "llm_captions",
           "llm_director",
           "describe_library",
-          "hardware_tier"
+          "hardware_tier",
+          "setup"
         ],
         "title": "AppSettings",
         "type": "object"
@@ -357,6 +368,22 @@
               }
             ],
             "title": "Remote Access"
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "skipped",
+                  "done"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup"
           },
           "theme": {
             "anyOf": [
@@ -6601,6 +6628,11 @@
               }
             ],
             "title": "Rank"
+          },
+          "test_double": {
+            "default": false,
+            "title": "Test Double",
+            "type": "boolean"
           }
         },
         "required": [
@@ -6877,6 +6909,66 @@
           "token"
         ],
         "title": "SessionCreate",
+        "type": "object"
+      },
+      "SetupApplied": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installs": {
+            "items": {
+              "$ref": "#/components/schemas/InstallOut"
+            },
+            "title": "Installs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "installs",
+          "engine",
+          "bytes"
+        ],
+        "title": "SetupApplied",
+        "type": "object"
+      },
+      "SetupSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_licenses": {
+            "default": false,
+            "title": "Accept Licenses",
+            "type": "boolean"
+          },
+          "packs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Packs",
+            "type": "array"
+          },
+          "variants": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Variants",
+            "type": "object"
+          }
+        },
+        "title": "SetupSelection",
         "type": "object"
       },
       "ShotCreate": {
@@ -11032,7 +11124,7 @@
     },
     "/api/engines/{engine_id}/install": {
       "post": {
-        "description": "Install the engine (ComfyUI and PyTorch for this GPU) as a job: several\nGB from GitHub, PyPI and PyTorch's index, only now that it is asked.",
+        "description": "Install the engine (ComfyUI and PyTorch for this GPU) as a job.",
         "operationId": "install_engine",
         "parameters": [
           {
@@ -13183,6 +13275,50 @@
         "summary": "Patch Settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/setup/apply": {
+      "post": {
+        "description": "Start what setup's \"Choose models\" step chose: the local engine when a\nchosen model needs it and it is missing, then every chosen variant. The\ndownloads run as jobs on the download lane, in that order; the app stays\nusable meanwhile.",
+        "operationId": "setup_apply",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupApplied"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Content"
+          },
+          "507": {
+            "description": "Insufficient Storage"
+          }
+        },
+        "summary": "Setup Apply",
+        "tags": [
+          "setup"
         ]
       }
     },

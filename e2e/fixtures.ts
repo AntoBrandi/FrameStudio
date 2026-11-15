@@ -51,6 +51,8 @@ const TEST_ENV = {
   FRAMESTUDIO_SECRETS: "file",
   FRAMESTUDIO_FAKE_PROVIDERS: "1",
   FRAMESTUDIO_FAKE_HW: "desktop-rtx4060-8gb",
+  // Specs test the pages, not first-run setup (M3.5): its own specs pass "0".
+  FRAMESTUDIO_SKIP_SETUP: "1",
 };
 
 export async function startBackend(

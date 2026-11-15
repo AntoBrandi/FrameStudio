@@ -250,6 +250,18 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   variant and a test checks the catalog follows it. Pins: `scripts/hf_files.py` refuses masked
   (gated-repo) checksums. Finish (draft locally, finish with the API): `finishDraft` in
   `features/generate/handoffs.ts` and the viewer's `handoff-finish` on clips a local model made.
+- First-run setup (M3.5): setting `setup` (pending | skipped | done), decided once at startup by
+  `SettingsStore.settle_setup` (done when the library already has assets or with
+  `FRAMESTUDIO_SKIP_SETUP=1`, which every E2E backend sets; the wizard specs pass "0"). UI:
+  `features/setup/` — `gate.ts` (`needsSetup`; the root route's `RootLayout` sends every page to
+  `/setup` while pending and renders `/setup` full-screen with `SetupLayout`), `SetupWizard.tsx`
+  (steps welcome, machine, mode, models, connect, download, first; `stepsFor` skips models and
+  downloads when hosted-only or nothing is chosen; `packReady` offers only packs whose engine exists;
+  per-model variant choice; `firstImageModel` = Auto's best available real model, never a test
+  double (`RouteOption.test_double`)). `POST /api/setup/apply` queues the engine install, then each
+  chosen variant (`ENGINES_READY`, licenses, 404/409/422/507); recommendations use
+  `services.local_catalog`. Re-run from Settings › Machine ("Run setup again"). The offline demo's
+  local path picks the `test-tiny` variant (the fake Hugging Face serves only test files).
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

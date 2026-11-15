@@ -66,6 +66,9 @@ class Config(BaseSettings):
     #: The fake Hugging Face's pause per 256 KiB (offline demo, E2E), so a
     #: download is slow enough to pause.
     fake_hf_delay: float = 0.02
+    #: Start with first-run setup done (M3.5), as for E2E backends that test
+    #: other pages; a fresh data folder otherwise opens the setup wizard.
+    skip_setup: bool = False
 
     @field_validator("allowed_origins", "allowed_hosts", mode="before")
     @classmethod

@@ -41,12 +41,10 @@ def engines(services: ServicesDep) -> list[EngineOut]:
     return [_out(services, e) for e in services.engines.values() if isinstance(e, ComfyEngine)]
 
 
-@router.post("/engines/{engine_id}/install", status_code=status.HTTP_202_ACCEPTED,
-             responses={404: {}, 409: {}, 507: {}})  # fmt: skip
-async def install_engine(engine_id: str, services: ServicesDep) -> EngineOut:
-    """Install the engine (ComfyUI and PyTorch for this GPU) as a job: several
-    GB from GitHub, PyPI and PyTorch's index, only now that it is asked."""
-    engine = _engine(services, engine_id)
+async def start_engine_install(services: ServicesDep, engine: ComfyEngine) -> EngineOut:
+    """Queue the engine's install (once): several GB from GitHub, PyPI and
+    PyTorch's index, only when the person asks. 507 without the room, 409
+    when GitHub is switched off."""
     if engine.installed or engine.install_job_id:
         current = engine.install_job_id and await services.jobs.get(engine.install_job_id)
         if engine.installed or (current and current.state in ("queued", "running")):
@@ -70,6 +68,13 @@ async def install_engine(engine_id: str, services: ServicesDep) -> EngineOut:
     )
     engine.install_job_id = job.id
     return _out(services, engine)
+
+
+@router.post("/engines/{engine_id}/install", status_code=status.HTTP_202_ACCEPTED,
+             responses={404: {}, 409: {}, 507: {}})  # fmt: skip
+async def install_engine(engine_id: str, services: ServicesDep) -> EngineOut:
+    """Install the engine (ComfyUI and PyTorch for this GPU) as a job."""
+    return await start_engine_install(services, _engine(services, engine_id))
 
 
 @router.post("/engines/{engine_id}/start", responses={404: {}, 409: {}})

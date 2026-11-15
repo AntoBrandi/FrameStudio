@@ -154,6 +154,11 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   results; on the RTX 3060 Laptop, Comfy-Org's INT8 Z-Image makes a 1024×1024 still in 13 s,
   twice as fast as GGUF. A clip drafted locally can be finished with a hosted model in one click
   (Finish, in the viewer): its first frame, prompt and cinema settings go to Seedance.
+- **First-run setup** (M3.5): a fresh installation opens a short wizard: what stays private, what
+  this machine can run (with fixes for what holds it back), local, hosted or both, the model packs
+  for its tier (sizes, licenses, a variant per model), provider keys, background downloads and a
+  first image, opened in the viewer. It can be skipped, and run again from Settings › Machine; the
+  app stays usable while downloads continue.
 - **Test doubles ship with the product** (D8): the mock engine, a hosted "Mock cloud" model,
   fake local and remote jobs, a scripted fake LLM, a stand-in ComfyUI, and offline key checks
   (`FRAMESTUDIO_FAKE_PROVIDERS=1`, where keys starting `fs-test-ok` pass).

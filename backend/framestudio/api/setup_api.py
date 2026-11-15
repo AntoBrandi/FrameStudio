@@ -9,8 +9,9 @@ from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 
 from framestudio.api.deps import ServicesDep
+from framestudio.api.engines_api import EngineOut, start_engine_install
+from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.hardware import Tier, with_tier
-from framestudio.local_models import local_catalog
 from framestudio.local_models.library import InstallOut, LibraryError, LibraryModel
 from framestudio.local_models.preflight import Preflight, preflight
 from framestudio.local_models.recommend import Recommendation, recommend
@@ -35,7 +36,86 @@ async def setup_recommendations(
     profile = await asyncio.to_thread(services.hardware.profile)
     if tier is not None:
         profile = with_tier(profile, tier)
-    return await asyncio.to_thread(recommend, local_catalog(), profile)
+    return await asyncio.to_thread(recommend, services.local_catalog, profile)
+
+
+# ------------------------------------------------------------ first-run setup (M3.5)
+
+#: Engines FrameStudio can run models on today (llama.cpp arrives with M6.7,
+#: stable-diffusion.cpp with M3.8).
+ENGINES_READY = {"comfyui"}
+
+
+class SetupSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    #: Pack ids from the recommendations.
+    packs: list[str] = []
+    #: Another variant than the recommended one, per model id.
+    variants: dict[str, str] = {}
+    #: The person accepted the licenses of the chosen models that need it.
+    accept_licenses: bool = False
+
+
+class SetupApplied(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+    installs: list[InstallOut]
+    engine: EngineOut | None
+    #: Still to download (models and, when it is new, the engine).
+    bytes: int
+
+
+@router.post("/setup/apply", responses={404: {}, 409: {}, 422: {}, 507: {}})
+async def setup_apply(body: SetupSelection, services: ServicesDep) -> SetupApplied:
+    """Start what setup's "Choose models" step chose: the local engine when a
+    chosen model needs it and it is missing, then every chosen variant. The
+    downloads run as jobs on the download lane, in that order; the app stays
+    usable meanwhile."""
+    catalog = services.local_catalog
+    profile = await asyncio.to_thread(services.hardware.profile)
+    advice = await asyncio.to_thread(recommend, catalog, profile)
+    packs = {p.id: p for p in advice.packs}
+    unknown = [p for p in body.packs if p not in packs]
+    if unknown:
+        raise HTTPException(404, f"No pack {', '.join(unknown)}.")
+    chosen: dict[str, str] = {}
+    for pack_id in body.packs:
+        for choice in packs[pack_id].models:
+            variant = body.variants.get(choice.model_id, choice.variant.variant_id)
+            if variant not in catalog.models[choice.model_id].variants:
+                raise HTTPException(422, f"{choice.name} has no variant {variant}.")
+            chosen[choice.model_id] = variant
+    for model_id, variant_id in chosen.items():
+        engines = set(catalog.models[model_id].variants[variant_id].engines)
+        if not engines & ENGINES_READY:
+            name = catalog.models[model_id].name
+            raise HTTPException(409, f"{name} needs an engine FrameStudio does not run yet.")
+    if not body.accept_licenses:
+        accepted = await asyncio.to_thread(services.model_library.accepted_licenses)
+        pending = {
+            catalog.licenses[m.license].name
+            for m in (catalog.models[i] for i in chosen)
+            if catalog.licenses[m.license].accept and m.license not in accepted
+        }
+        if pending:
+            raise HTTPException(409, f"Accept the licenses first: {', '.join(sorted(pending))}.")
+    engine_out: EngineOut | None = None
+    to_fetch = 0
+    engine = services.engines.get("comfyui")
+    if chosen and isinstance(engine, ComfyEngine):
+        if not engine.installed and not engine.fake:  # the demo's stand-in fetches nothing
+            to_fetch += engine.state().install_bytes or 0
+        engine_out = await start_engine_install(services, engine)
+    installs = []
+    for model_id, variant_id in chosen.items():
+        try:
+            out = await services.model_library.start(model_id, variant_id, body.accept_licenses)
+        except LibraryError as exc:
+            raise _library_error(exc) from None
+        installs.append(out)
+        to_fetch += max(0, out.bytes_total - out.bytes_done) if out.status != "installed" else 0
+    return SetupApplied(installs=installs, engine=engine_out, bytes=to_fetch)
 
 
 # ------------------------------------------------------------ the library (M3.4)

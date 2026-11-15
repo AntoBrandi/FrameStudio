@@ -34,6 +34,9 @@ class RouteOption(BaseModel):
     available: bool
     #: Why the model does not fit these inputs, or None when it does.
     misfit: str | None
+    #: A test double that ships with the app (the mock engine): setup's first
+    #: image waits for a real model instead (M3.5).
+    test_double: bool = False
 
 
 class RouteResult(BaseModel):
@@ -68,6 +71,7 @@ def route(services: Services, req: RouteRequest) -> RouteResult:
                 rank=spec.auto_rank,
                 available=available,
                 misfit=misfit(spec, req),
+                test_double=spec.license.kind == "test_double",
             )
         )
     options.sort(key=lambda o: (o.rank is None, o.rank or 0, o.id))

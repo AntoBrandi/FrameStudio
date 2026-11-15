@@ -954,8 +954,7 @@ export interface paths {
     put?: never;
     /**
      * Install Engine
-     * @description Install the engine (ComfyUI and PyTorch for this GPU) as a job: several
-     *     GB from GitHub, PyPI and PyTorch's index, only now that it is asked.
+     * @description Install the engine (ComfyUI and PyTorch for this GPU) as a job.
      */
     post: operations["install_engine"];
     delete?: never;
@@ -1706,6 +1705,29 @@ export interface paths {
     patch: operations["patch_settings"];
     trace?: never;
   };
+  "/api/setup/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Setup Apply
+     * @description Start what setup's "Choose models" step chose: the local engine when a
+     *     chosen model needs it and it is missing, then every chosen variant. The
+     *     downloads run as jobs on the download lane, in that order; the app stays
+     *     usable meanwhile.
+     */
+    post: operations["setup_apply"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/setup/preflight": {
     parameters: {
       query?: never;
@@ -2045,6 +2067,12 @@ export interface components {
        */
       remote_access: boolean;
       /**
+       * Setup
+       * @default pending
+       * @enum {string}
+       */
+      setup: "pending" | "skipped" | "done";
+      /**
        * Theme
        * @default dark
        * @enum {string}
@@ -2095,6 +2123,8 @@ export interface components {
       notify_on_job_finish?: boolean | null;
       /** Remote Access */
       remote_access?: boolean | null;
+      /** Setup */
+      setup?: ("pending" | "skipped" | "done") | null;
       /** Theme */
       theme?: ("dark" | "light" | "system") | null;
     };
@@ -4117,6 +4147,11 @@ export interface components {
       name: string;
       /** Rank */
       rank: number | null;
+      /**
+       * Test Double
+       * @default false
+       */
+      test_double?: boolean;
     };
     /** RouteResult */
     RouteResult: {
@@ -4225,6 +4260,34 @@ export interface components {
     SessionCreate: {
       /** Token */
       token: string;
+    };
+    /** SetupApplied */
+    SetupApplied: {
+      /** Bytes */
+      bytes: number;
+      engine: components["schemas"]["EngineOut"] | null;
+      /** Installs */
+      installs: components["schemas"]["InstallOut"][];
+    };
+    /** SetupSelection */
+    SetupSelection: {
+      /**
+       * Accept Licenses
+       * @default false
+       */
+      accept_licenses?: boolean;
+      /**
+       * Packs
+       * @default []
+       */
+      packs?: string[];
+      /**
+       * Variants
+       * @default {}
+       */
+      variants?: {
+        [key: string]: string;
+      };
     };
     /** ShotCreate */
     ShotCreate: {
@@ -8308,6 +8371,58 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  setup_apply: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupSelection"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupApplied"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient Storage */
+      507: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

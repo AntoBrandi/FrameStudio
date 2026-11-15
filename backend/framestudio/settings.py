@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from framestudio.db.models import Setting
+from framestudio.db.models import Asset, Setting
 from framestudio.db.session import Database
 
 #: A language model as "provider/model-id"; empty means automatic (or, for a
@@ -18,6 +18,8 @@ TierChoice = Literal[
     "auto", "cpu", "6gb", "8gb", "12gb", "16gb", "24gb", "32gb+",
     "apple-8gb", "apple-16gb", "apple-24gb", "apple-32gb", "apple-48gb", "apple-64gb+",
 ]  # fmt: skip
+#: First-run setup (M3.5): the wizard is open until it is skipped or done.
+SetupState = Literal["pending", "skipped", "done"]
 
 
 class AppSettings(BaseModel):
@@ -45,6 +47,8 @@ class AppSettings(BaseModel):
     #: The hardware tier local models are chosen for (M3.1): "auto" uses the
     #: detected one.
     hardware_tier: TierChoice = "auto"
+    #: First-run setup (M3.5): the wizard opens while it is pending.
+    setup: SetupState = "pending"
 
 
 class AppSettingsPatch(BaseModel):
@@ -64,6 +68,7 @@ class AppSettingsPatch(BaseModel):
     llm_director: ModelChoice | None = None
     describe_library: bool | None = None
     hardware_tier: TierChoice | None = None
+    setup: SetupState | None = None
 
 
 class SettingsStore:
@@ -91,6 +96,16 @@ class SettingsStore:
                     continue
                 valid[key] = value
             return AppSettings.model_validate(valid)
+
+    def settle_setup(self, *, skip: bool) -> None:
+        """Decide the first-run state once (M3.5): done when told to skip it or
+        when the library already holds something (an existing installation),
+        else pending, so a fresh data folder opens the wizard."""
+        with self._db.session() as session:
+            if session.get(Setting, "setup") is not None:
+                return
+            used = skip or session.scalar(select(Asset.id).limit(1)) is not None
+            session.add(Setting(key="setup", value="done" if used else "pending"))
 
     def update(self, patch: AppSettingsPatch) -> AppSettings:
         changes = patch.model_dump(exclude_unset=True)

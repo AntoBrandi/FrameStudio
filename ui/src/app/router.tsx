@@ -1,4 +1,5 @@
-import { createRootRoute, createRoute, createRouter, useNavigate } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Navigate, useLocation, useNavigate } from "@tanstack/react-router";
+import { $api } from "@/api/client";
 import { ElementsPage, type ElementsSearch } from "@/features/elements/ElementsPage";
 import { CreatePage } from "@/features/generate/CreatePage";
 import { HomePage } from "@/pages/HomePage";
@@ -6,6 +7,8 @@ import { AssetsPage, type LibrarySearch, TrashPage } from "@/pages/LibraryPages"
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { StudioHome } from "@/features/studio/StudioHome";
 import { type ProjectSearch, ProjectWorkspace, WORKSPACE_TABS, type WorkspaceTab } from "@/features/studio/Workspace";
+import { needsSetup } from "@/features/setup/gate";
+import { SetupLayout, SetupWizard } from "@/features/setup/SetupWizard";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { AppShell } from "./AppShell";
 
@@ -44,7 +47,19 @@ const validateElements = (search: Record<string, unknown>): ElementsSearch =>
     q: text(search.q),
   });
 
-const rootRoute = createRootRoute({ component: AppShell });
+/** The wizard opens full-screen; every other page in the app shell, and
+ * leads to the wizard while first-run setup is pending (M3.5). */
+function RootLayout() {
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const { data: settings } = $api.useQuery("get", "/api/settings");
+  if (pathname === "/setup") return <SetupLayout />;
+  if (needsSetup(settings, pathname)) return <Navigate to="/setup" />;
+  return <AppShell />;
+}
+
+const rootRoute = createRootRoute({ component: RootLayout });
+
+const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: "/setup", component: SetupWizard });
 
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: HomePage });
 
@@ -152,6 +167,7 @@ const canvasRoute = createRoute({
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage });
 
 export const routeTree = rootRoute.addChildren([
+  setupRoute,
   homeRoute,
   imageRoute,
   videoRoute,

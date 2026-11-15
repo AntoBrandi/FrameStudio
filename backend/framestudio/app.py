@@ -144,6 +144,7 @@ def create_app(
     db = Database(paths.database)
     migrate.upgrade(db)
     settings = SettingsStore(db)
+    settings.settle_setup(skip=config.skip_setup)
     current = settings.get()
     token = config.token or load_or_create_token(paths.token)
     bind_host = config.host or default_bind_host(current.remote_access)

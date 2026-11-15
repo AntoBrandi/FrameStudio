@@ -1036,5 +1036,79 @@
     "uninstall": "Uninstall",
     "uninstallTitle": "Uninstall the local engine?",
     "uninstallBody": "This removes ComfyUI and its Python environment. Downloaded models stay."
+  },
+  "wizard": {
+    "steps": "Setup steps",
+    "step": {
+      "welcome": "Welcome",
+      "machine": "Your machine",
+      "mode": "Local or hosted",
+      "models": "Choose models",
+      "connect": "Connect providers",
+      "download": "Downloads",
+      "first": "First image"
+    },
+    "next": "Continue",
+    "back": "Back",
+    "skip": "Skip setup",
+    "welcome": {
+      "title": "Welcome to FrameStudio",
+      "lede": "A few steps to get you to a first image: what this machine can run, which models to download, and which hosted services to connect for the rest.",
+      "local": "Your library, prompts and pictures stay on this computer.",
+      "keys": "API keys are kept by FrameStudio, encrypted, and only sent to their own service.",
+      "network": "Nothing goes out unless you connect a service or start a download.",
+      "start": "Start"
+    },
+    "machine": {
+      "title": "Your machine",
+      "pass": "Fine",
+      "warn": "Worth a look",
+      "fail": "Needs fixing"
+    },
+    "mode": {
+      "title": "Where should models run?",
+      "local": "On this computer",
+      "localHelp": "Download open models and run them here: free and private, as fast as this GPU allows.",
+      "hybrid": "Both",
+      "hybridHelp": "What fits runs here; hosted models with your keys do the rest.",
+      "api_first": "Hosted only",
+      "api_firstHelp": "Nothing to download: hosted models with your own keys.",
+      "recommended": "Recommended for this machine"
+    },
+    "models": {
+      "title": "Choose models",
+      "lede": "Packs chosen for this machine. Change a model's variant to trade quality for speed and size.",
+      "later": "Coming later",
+      "variant": "Variant of {{name}}",
+      "accept": "I accept the licenses of the chosen models: {{names}}.",
+      "total": "About {{size}} to download, including the local engine; {{free}} GB free.",
+      "none": "Nothing to download."
+    },
+    "connect": {
+      "title": "Connect providers",
+      "lede": "Add a key for what should run hosted. You can skip this and add keys later in Settings › Connections.",
+      "hostedOnly": "Hosted only: connect at least one provider that makes images (Google for Nano Banana, or fal.ai).",
+      "recommended": "Recommended",
+      "next": "Continue"
+    },
+    "download": {
+      "title": "Downloading",
+      "lede": "Downloads continue in the background: you can go on and use the app meanwhile.",
+      "engine": "Local engine ({{name}})",
+      "next": "Continue"
+    },
+    "first": {
+      "title": "Your first image",
+      "prompt": "A lighthouse on a cliff at dusk, warm light in the windows, rain over the sea, film still",
+      "promptLabel": "Prompt",
+      "with": "It will be made with {{name}}.",
+      "waiting": "No model can make it yet: connect a provider, or wait for the downloads to finish.",
+      "generate": "Make it",
+      "running": "Making it…",
+      "made": "Made with {{name}}.",
+      "open": "Open it in FrameStudio",
+      "finish": "Finish setup"
+    },
+    "again": "Run setup again"
   }
 }

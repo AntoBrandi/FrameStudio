@@ -8,6 +8,7 @@ const SETTINGS = {
   notify_on_job_finish: true,
   mock_latency_seconds: 2,
   mock_failure_rate: 0,
+  setup: "done",
 };
 
 export const DEFAULT_ROUTES: Record<string, unknown> = {
