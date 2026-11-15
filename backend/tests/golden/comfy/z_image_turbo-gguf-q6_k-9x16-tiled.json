@@ -1,0 +1,113 @@
+{
+ "1": {
+  "class_type": "UnetLoaderGGUF",
+  "inputs": {
+   "unet_name": "z-image-turbo-Q6_K.gguf"
+  }
+ },
+ "10": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "framestudio/job1",
+   "images": [
+    "9",
+    0
+   ]
+  }
+ },
+ "2": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "model": [
+    "1",
+    0
+   ],
+   "shift": 3
+  }
+ },
+ "3": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+   "device": "default",
+   "type": "lumina2"
+  }
+ },
+ "4": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "clip": [
+    "3",
+    0
+   ],
+   "text": "a lighthouse at dusk"
+  }
+ },
+ "5": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "4",
+    0
+   ]
+  }
+ },
+ "6": {
+  "class_type": "EmptySD3LatentImage",
+  "inputs": {
+   "batch_size": 1,
+   "height": 1344,
+   "width": 768
+  }
+ },
+ "7": {
+  "class_type": "KSampler",
+  "inputs": {
+   "cfg": 1,
+   "denoise": 1,
+   "latent_image": [
+    "6",
+    0
+   ],
+   "model": [
+    "2",
+    0
+   ],
+   "negative": [
+    "5",
+    0
+   ],
+   "positive": [
+    "4",
+    0
+   ],
+   "sampler_name": "res_multistep",
+   "scheduler": "simple",
+   "seed": 1234,
+   "steps": 8
+  }
+ },
+ "8": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "ae.safetensors"
+  }
+ },
+ "9": {
+  "class_type": "VAEDecodeTiled",
+  "inputs": {
+   "overlap": 64,
+   "samples": [
+    "7",
+    0
+   ],
+   "temporal_overlap": 8,
+   "temporal_size": 64,
+   "tile_size": 512,
+   "vae": [
+    "8",
+    0
+   ]
+  }
+ }
+}

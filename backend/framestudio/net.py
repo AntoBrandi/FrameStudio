@@ -123,6 +123,45 @@ class OutboundPolicy:
             self._transport = None
 
 
+#: Hosts a local engine (a sidecar such as ComfyUI) may listen on.
+LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+class LoopbackTransport(httpx2.AsyncBaseTransport):
+    """Lets a client reach this machine only: the local engines' HTTP APIs."""
+
+    def __init__(self) -> None:
+        self._inner = httpx2.AsyncHTTPTransport(retries=0)
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        if request.url.host not in LOOPBACK:
+            raise OutboundBlocked(
+                f"A local engine lives on this machine, not {request.url.host}.", request=request
+            )
+        return await self._inner.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
+
+
+def loopback_client(base_url: str, timeout: float = 30.0) -> httpx2.AsyncClient:
+    """A client for a local engine's API on this machine (no internet)."""
+    return httpx2.AsyncClient(base_url=base_url, transport=LoopbackTransport(), timeout=timeout)
+
+
+def loopback_websocket(url: str) -> Any:
+    """Connect to a local engine's WebSocket (ComfyUI's progress stream);
+    refuses anything but this machine."""
+    from urllib.parse import urlsplit
+
+    from websockets.asyncio.client import connect
+
+    host = urlsplit(url).hostname or ""
+    if host not in LOOPBACK:
+        raise OutboundBlocked(f"A local engine lives on this machine, not {host}.")
+    return connect(url, max_size=64 * 1024 * 1024, open_timeout=10)
+
+
 def backend_client(base_url: str, token: str, timeout: float = 120.0) -> httpx2.Client:
     """A client for a FrameStudio backend the user named (the CLI's scripts,
     such as ``framestudio previews``): its own API, signed in with its token.

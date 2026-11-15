@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,8 @@ from framestudio.catalog import ModelSpec, estimate_cost, load_catalog, validate
 from framestudio.catalog.fal_import import spec_from_fal
 from framestudio.config import Config
 from framestudio.connections.fake import FAL_DEMO, fal_model
+from framestudio.engines.comfyui.engine import ComfyEngine
+from framestudio.engines.comfyui.provider import ComfyProvider
 from framestudio.jobs.base import JobContext
 from framestudio.media.tools import ffmpeg_path, ffprobe_path
 from framestudio.providers.base import (
@@ -46,6 +48,7 @@ from framestudio.providers.mock import MockCloudProvider, MockProvider
 from framestudio.providers.seedance import SeedanceProvider
 from framestudio.services import Services
 
+from ..comfy_fixtures import fake_engine, mark_installed
 from ..conftest import TOKEN
 from .byteplus_wire import FakeBytePlus
 from .fal_wire import FakeFal
@@ -122,6 +125,32 @@ def fal() -> FalProvider:
     return FalProvider(FAL.key, httpx2.MockTransport(FAL))
 
 
+class LocalComfy:
+    """ComfyUI on this machine, played by the stand-in (decision D8): the
+    ``services`` fixture binds it to each test's app with the engine
+    installed and Z-Image Turbo's variant downloaded, and stops it after."""
+
+    def __init__(self) -> None:
+        self.services: Services | None = None
+        self.engine: ComfyEngine | None = None
+
+    def bind(self, services: Services) -> None:
+        self.services = services
+        self.engine = fake_engine(services)
+        services.engines[self.engine.id] = self.engine
+        mark_installed(services, "z-image-turbo", "gguf-q4_k_m")
+
+    def make(self) -> ComfyProvider:
+        return ComfyProvider(self.services, self.engine)  # type: ignore[arg-type]
+
+    async def unbind(self) -> None:
+        if self.engine is not None:
+            await self.engine.stop()
+        self.services = self.engine = None
+
+
+COMFY = LocalComfy()
+
 HARNESSES = (
     Harness(
         "mock",
@@ -166,6 +195,14 @@ HARNESSES = (
         fast={},
         failing_prompt="something blocked",
     ),
+    Harness(
+        "comfyui",
+        COMFY.make,
+        ("z-image-turbo",),
+        failing={},
+        fast={"steps": 4},
+        failing_prompt="force engine error",
+    ),
 )
 CATALOG = load_catalog()
 for _harness in HARNESSES:
@@ -180,14 +217,23 @@ FIXTURE_CASES = [
 
 
 @pytest.fixture
-def services(tmp_path: Path) -> Iterator[Services]:
-    config = Config(data_dir=tmp_path / "data", token=TOKEN, ui_dist=tmp_path / "ui")
+async def services(tmp_path: Path) -> AsyncIterator[Services]:
+    config = Config(
+        data_dir=tmp_path / "data",
+        token=TOKEN,
+        ui_dist=tmp_path / "ui",
+        fake_hw="desktop-rtx4060-8gb",
+    )
     app = create_app(config)
     for harness_ in HARNESSES:
         for spec in harness_.specs:
             app.state.services.catalog.add(spec)
-    yield app.state.services
-    app.state.services.db.dispose()
+    COMFY.bind(app.state.services)
+    try:
+        yield app.state.services
+    finally:
+        await COMFY.unbind()
+        app.state.services.db.dispose()
 
 
 @pytest.fixture(params=HARNESSES, ids=[h.name for h in HARNESSES])

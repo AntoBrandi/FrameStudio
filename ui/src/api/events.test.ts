@@ -2,7 +2,15 @@ import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { FakeEventSource } from "@/test/setup";
 import type { GenerationOut, JobOut } from "./client";
-import { applyProgress, connectEvents, GENERATIONS_KEY, JOBS_KEY, refresh, upsertById } from "./events";
+import {
+  applyProgress,
+  connectEvents,
+  GENERATIONS_KEY,
+  insertGenerations,
+  JOBS_KEY,
+  refresh,
+  upsertById,
+} from "./events";
 
 const job = (overrides: Partial<JobOut> = {}): JobOut => ({
   id: "j1",
@@ -123,6 +131,18 @@ describe("generation updates during a fetch", () => {
     expect(client.getQueryData<GenerationOut[]>(key)?.[0]?.status).toBe("succeeded");
     disconnect();
     unsubscribe();
+  });
+});
+
+describe("a new generation", () => {
+  it("keeps a newer status an event delivered before the POST answered", () => {
+    const client = new QueryClient();
+    const key = [...GENERATIONS_KEY, { params: { query: {} } }];
+    client.setQueryData<GenerationOut[]>(key, [generation({ status: "failed" })]);
+    insertGenerations(client, [generation({ status: "queued" })]);
+    expect(client.getQueryData<GenerationOut[]>(key)?.map((g) => g.status)).toEqual(["failed"]);
+    insertGenerations(client, [generation({ id: "g2", status: "queued" })]);
+    expect(client.getQueryData<GenerationOut[]>(key)?.map((g) => g.id)).toEqual(["g2", "g1"]);
   });
 });
 

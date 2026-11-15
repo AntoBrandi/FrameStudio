@@ -21,6 +21,7 @@ from framestudio.api import (
     cinema_api,
     connections_api,
     elements_api,
+    engines_api,
     hardware_api,
     jobs,
     library,
@@ -39,6 +40,9 @@ from framestudio.connections.registry import host_allowlist
 from framestudio.connections.service import Connections
 from framestudio.db import migrate
 from framestudio.db.session import Database
+from framestudio.engines.comfyui.engine import ComfyEngine
+from framestudio.engines.comfyui.provider import ComfyProvider
+from framestudio.engines.jobs import EngineInstallJob
 from framestudio.events import EventBus
 from framestudio.generation import GenerateHostedJob, GenerateJob, GenerateRemoteJob
 from framestudio.hardware.service import HardwareService
@@ -196,10 +200,16 @@ def create_app(
         GradeJob(),
         DownloadJob(),
         VerifyJob(),
+        EngineInstallJob(),
         *extra_kinds,
     ]
     services.jobs = JobQueue(services, kinds, lane_limits)
     services.model_library = ModelLibrary(services, services.local_catalog)
+    # The local engine (M3.3): ComfyUI, or its stand-in in the offline demo.
+    comfy = ComfyEngine(services, fake=config.fake_providers)
+    services.engines[comfy.id] = comfy
+    if providers is None:
+        services.providers[comfy.id] = ComfyProvider(services, comfy)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -212,6 +222,8 @@ def create_app(
             yield
         finally:
             await services.jobs.stop()
+            for engine in services.engines.values():
+                await engine.stop()
             await services.outbound.aclose()
             await asyncio.wait({backfill}, timeout=5)
             db.dispose()
@@ -241,6 +253,7 @@ def create_app(
         shots_api.router,
         hardware_api.router,
         setup_api.router,
+        engines_api.router,
     ):
         app.include_router(router)
     mount_ui(app, config.resolved_ui_dist())

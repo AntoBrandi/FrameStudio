@@ -1,0 +1,42 @@
+# Z-Image Turbo on this machine (M3.3): ComfyUI runs the workflow template
+# with the installed variant of the local model (local_models/catalog.yaml).
+id: z-image-turbo
+name: Z-Image Turbo (local)
+description: Fast stills and keyframes in eight steps, on this machine. Needs the local engine and a downloaded variant.
+provider: comfyui
+runtime: local
+modes: [image]
+capabilities: [text_to_image]
+params:
+  aspect:
+    type: enum
+    label: Aspect ratio
+    values: ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"]
+    default: "1:1"
+    control: pills
+  steps:
+    type: integer
+    label: Steps
+    min: 4
+    max: 16
+    default: 8
+    advanced: true
+    control: stepper
+    help: Z-Image Turbo is distilled for eight steps.
+limits:
+  max_batch: 4
+license:
+  kind: open_weights
+  name: Apache 2.0
+  commercial_use: "yes"
+  credit: Tongyi-MAI (Alibaba)
+  source_url: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+tags: [local, z-image]
+# Local before hosted (when installed): Auto prefers lower ranks.
+auto_rank: 10
+prompt_profile: generic
+local_model: z-image-turbo
+template: z_image_turbo
+fixtures:
+  - mode: image
+    params: { aspect: "16:9" }

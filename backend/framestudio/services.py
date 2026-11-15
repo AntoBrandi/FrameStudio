@@ -16,6 +16,7 @@ from framestudio.settings import SettingsStore
 if TYPE_CHECKING:
     from framestudio.catalog import Catalog
     from framestudio.connections.service import Connections
+    from framestudio.engines.base import Engine, GpuLane
     from framestudio.hardware.service import HardwareService
     from framestudio.jobs.queue import JobQueue
     from framestudio.llm.base import LLMProvider
@@ -47,6 +48,9 @@ class Services:
     outbound: OutboundPolicy = field(init=False)
     llm_registry: LLMRegistry = field(init=False)
     hardware: HardwareService = field(init=False)
+    #: Who holds the GPU, and the local engines (M3.3).
+    gpu: GpuLane = field(default_factory=lambda: _gpu_lane())
+    engines: dict[str, Engine] = field(default_factory=dict)
     #: Local models (M3.2) and the library that installs them (M3.4).
     local_catalog: LocalCatalog = field(init=False)
     model_library: ModelLibrary = field(init=False)
@@ -55,3 +59,9 @@ class Services:
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     #: Remote access as it was when this process started (changes need a restart).
     remote_access_at_start: bool = False
+
+
+def _gpu_lane() -> GpuLane:
+    from framestudio.engines.base import GpuLane
+
+    return GpuLane()

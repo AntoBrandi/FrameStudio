@@ -8,6 +8,7 @@ import { SETTINGS_KEY } from "@/api/events";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
+import { LocalEngines } from "@/features/engines/LocalEngine";
 import { RECOMMENDATIONS_KEY, Recommendations } from "./Recommendations";
 
 export type HardwareProfile = Schemas["HardwareProfile"];
@@ -154,6 +155,9 @@ export function MachineSection() {
         </select>
       </label>
       <p className="text-xs text-muted">{t("machine.tierHelp")}</p>
+      <div className="border-t border-line pt-4">
+        <LocalEngines />
+      </div>
       <div className="border-t border-line pt-4">
         <Recommendations />
       </div>

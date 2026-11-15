@@ -165,6 +165,7 @@ def test_catalog_files() -> dict[str, dict[str, Any]]:
             "text_encoders",
             6,
         ),
+        "test-tiny-vae": ("framestudio-test/tiny", "tiny-vae.safetensors", "vae", 2),
         "test-gated-weights": (
             "framestudio-test/gated",
             "gated.safetensors",

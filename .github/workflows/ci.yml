@@ -59,6 +59,24 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  comfyui:
+    name: Real ComfyUI on the CPU (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install
+        run: uv sync --directory backend --locked
+      - name: Install ComfyUI and run a workflow (M3.3)
+        env:
+          FRAMESTUDIO_REAL_COMFY: "1"
+          FRAMESTUDIO_SECRETS: file
+        run: uv run --directory backend pytest tests/test_engines_real.py -s
+
   nightly:
     name: ${{ matrix.os }} (nightly)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

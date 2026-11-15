@@ -116,7 +116,7 @@ def by_provider(api: Recording) -> dict[str, dict[str, Any]]:
 def test_lists_every_provider_with_its_hosts(api: Recording) -> None:
     listed = by_provider(api)
     # fal: tests/test_fal.py; Hugging Face (no key needed): tests/test_downloads.py
-    assert set(listed) == {*PROVIDERS, "fal", "mock-cloud", "huggingface"}
+    assert set(listed) == {*PROVIDERS, "fal", "mock-cloud", "huggingface", "github"}
     assert listed["fal"]["hosts"] == ["*.fal.media", "api.fal.ai", "queue.fal.run"]
     hf = listed["huggingface"]
     assert hf["hosts"] == ["*.hf.co", "*.huggingface.co", "hf.co", "huggingface.co"]

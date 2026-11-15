@@ -207,6 +207,30 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   `/api/local-models[/installs]`, `…/{model}/variants/{variant}/install`,
   `…/installs/{id}/pause|resume|verify`, DELETE `…/installs/{id}`; event `model_install.updated`.
   UI: `features/local-models/ModelLibrary.tsx` (Settings › Models).
+- Local engine (M3.3): `framestudio/engines/` — `base.py` (`Engine` protocol: install, start, health,
+  run with progress, release, stop; `EngineState`; `GpuLane` = `services.gpu`: a different consumer
+  claiming it makes the holder release, the same one keeps its model loaded), `mock.py`, `jobs.py`
+  (`EngineInstallJob` on the download lane). `engines/comfyui/`: `plan.py` (pins: ComfyUI v0.45.0
+  and ComfyUI-GGUF commits, Python 3.13, the PyTorch build per profile with its size: cu130 needs
+  driver ≥ 580, cu128 for 525–579, cu126 below compute 7.5, rocm7.2, mps, cpu), `flags.py` (flags
+  from the profile: NVIDIA = Dynamic VRAM + headroom on ≤ 8 GB + FP8 fast path; AMD/Apple/WSL =
+  legacy, `--lowvram` + tiled VAE when small; CPU, Vulkan or a CPU PyTorch = `--cpu`; reading the
+  log for the Dynamic VRAM line or the legacy fallback; out-of-memory detection),
+  `binding.py` + `templates/*.json` (API-format workflows with `{{name}}` placeholders and node
+  roles; GGUF files switch the loader to `UnetLoaderGGUF`), `install.py` (source tarballs through
+  the outbound policy, provider `github`; uv for Python and packages; `install.json` written last),
+  `engine.py` (`ComfyEngine` = `services.engines["comfyui"]`: supervisor on 127.0.0.1 with a free
+  port, HTTP + WebSocket through `net.loopback_client`/`loopback_websocket`, Cancel posts
+  `/interrupt`, release posts `/free`; keys and tokens stripped from its environment, HF offline),
+  `provider.py` (`ComfyProvider`, id `comfyui`: catalog entries with `local_model` + `template`
+  run with the installed variant (curated for the tier first); OOM → advice), `fake_server.py`
+  (stand-in ComfyUI for the demo and tests; prompts "force out of memory" / "force engine error";
+  `FRAMESTUDIO_FAKE_COMFY_STEP_SECONDS`, `…_LEGACY`, `…_INSTALL_SECONDS`). Routes `/api/engines`,
+  `…/{id}/install|start|stop|release`, DELETE; event `engine.updated`. UI:
+  `features/engines/LocalEngine.tsx` in Settings › Machine. The demo's local catalog adds a tiny
+  `z-image-turbo/test-tiny` variant (`test_catalog.yaml` `variants:`). Test helpers:
+  `tests/comfy_fixtures.py`; goldens `tests/golden/comfy/`; the real ComfyUI on the CPU:
+  `FRAMESTUDIO_REAL_COMFY=1 uv run pytest tests/test_engines_real.py -s` (nightly CI, ~3 GB).
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

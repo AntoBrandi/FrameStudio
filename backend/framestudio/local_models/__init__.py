@@ -190,5 +190,7 @@ def local_catalog(test: bool = False) -> LocalCatalog:
         extra = yaml.safe_load((HERE / "test_catalog.yaml").read_text(encoding="utf-8"))
         data["licenses"] = {**data["licenses"], **extra["licenses"]}
         data["models"] = {**data["models"], **extra["models"]}
+        for model_id, variants in extra.get("variants", {}).items():
+            data["models"][model_id]["variants"].update(variants)
         files = {**files, **test_catalog_files()}
     return LocalCatalog.model_validate({**data, "files": files})

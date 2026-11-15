@@ -997,5 +997,41 @@
     "readLicense": "Read the license",
     "acceptAndDownload": "Accept and download",
     "cancel": "Cancel"
+  },
+  "engine": {
+    "title": "Local engine",
+    "help": "Runs the local models on this machine. It listens on this computer only and is installed only when you ask.",
+    "status": {
+      "missing": "not installed",
+      "installing": "installing",
+      "installed": "stopped",
+      "starting": "starting",
+      "running": "running",
+      "failed": "failed"
+    },
+    "plan": "Would install {{plan}}",
+    "about": "about {{size}}",
+    "flags": "Start-up flags for this machine:",
+    "loaded": "Loaded: {{model}}",
+    "runs_one": "Since start: {{count}} run · model loads: {{loads}}",
+    "runs_other": "Since start: {{count}} runs · model loads: {{loads}}",
+    "dynamicOn": "Dynamic VRAM on",
+    "dynamicOff": "Legacy loader",
+    "installing": "Installing the local engine",
+    "queued": "Waiting to start…",
+    "failed": "The install failed.",
+    "install": "Install",
+    "installSize": "Install ({{size}})",
+    "confirmTitle": "Install the local engine?",
+    "confirmBody": "FrameStudio will download {{plan}}: ComfyUI's source from GitHub, then Python packages from PyPI and PyTorch's own index, about {{size}} in all. Nothing else is sent.",
+    "confirmInstall": "Download and install",
+    "cancel": "Cancel",
+    "start": "Start",
+    "stop": "Stop",
+    "release": "Free GPU memory",
+    "releaseHint": "Unload the model so other apps can use the GPU",
+    "uninstall": "Uninstall",
+    "uninstallTitle": "Uninstall the local engine?",
+    "uninstallBody": "This removes ComfyUI and its Python environment. Downloaded models stay."
   }
 }

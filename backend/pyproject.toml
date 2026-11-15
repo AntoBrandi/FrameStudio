@@ -24,6 +24,8 @@ dependencies = [
     "anthropic>=2.8",
     "openai>=3.50",
     "google-genai>=3.3",
+    # Local engines' progress streams (ComfyUI), on this machine only (net.py).
+    "websockets>=15",
 ]
 
 [project.scripts]

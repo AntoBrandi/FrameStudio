@@ -1,0 +1,43 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {"unet_name": "{{diffusion_model}}", "weight_dtype": "default"},
+    "_meta": {"role": "diffusion_loader"}
+  },
+  "2": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3}},
+  "3": {
+    "class_type": "CLIPLoader",
+    "inputs": {"clip_name": "{{text_encoder}}", "type": "lumina2", "device": "default"}
+  },
+  "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["3", 0], "text": "{{prompt}}"}},
+  "5": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}},
+  "6": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {"width": "{{width}}", "height": "{{height}}", "batch_size": 1}
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["2", 0],
+      "positive": ["4", 0],
+      "negative": ["5", 0],
+      "latent_image": ["6", 0],
+      "seed": "{{seed}}",
+      "steps": "{{steps}}",
+      "cfg": 1,
+      "sampler_name": "res_multistep",
+      "scheduler": "simple",
+      "denoise": 1
+    }
+  },
+  "8": {"class_type": "VAELoader", "inputs": {"vae_name": "{{vae}}"}},
+  "9": {
+    "class_type": "VAEDecode",
+    "inputs": {"samples": ["7", 0], "vae": ["8", 0]},
+    "_meta": {"role": "vae_decode"}
+  },
+  "10": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["9", 0], "filename_prefix": "{{output_prefix}}"}
+  }
+}

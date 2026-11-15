@@ -176,6 +176,10 @@ class ModelSpec(_Strict):
     #: How the prompt compiler writes for this model (M5.1): gemini, seedance,
     #: diffusion or generic. Default: by provider.
     prompt_profile: Literal["gemini", "seedance", "diffusion", "generic"] | None = None
+    #: Local models (M3.3): the model in the local catalog whose installed
+    #: variant runs, and the engine's workflow template.
+    local_model: str | None = None
+    template: str | None = None
     fixtures: list[Fixture] = Field(min_length=1)
 
     @field_validator("id")

@@ -218,8 +218,10 @@ class UnknownModelError(ValueError):
 
 def availability(services: Services, spec: Any) -> tuple[bool, str | None]:
     """Whether a catalog model can run right now, and why not."""
-    if spec.provider in services.providers:
-        return True, None
+    provider = services.providers.get(spec.provider)
+    if provider is not None:
+        check = getattr(provider, "available", None)  # local engines: installed? (M3.3)
+        return check(spec) if check is not None else (True, None)
     if spec.runtime == "api":
         return False, f"Connect {spec.provider} in Settings › Connections."
     return False, "Install it from Settings › Models."
@@ -307,6 +309,8 @@ class GenerateJob(_ProviderJob):
         request, provider = await self._prepare(ctx)
         if not isinstance(provider, LocalProvider):
             raise JobError("wrong_provider", f"Provider '{provider.id}' does not run locally.")
+        # The GPU's current holder (another engine) frees its memory first (M3.3).
+        await ctx.services.gpu.claim(provider.id)
         try:
             outputs = await with_retries(
                 lambda: provider.generate(request, ctx), base_delay=self.retry_delay

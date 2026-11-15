@@ -12,8 +12,25 @@ FrameStudio follows the architecture of VoiceStudio
 modules. Every copied file keeps its original copyright header and is listed
 below with its source path and the commit it was copied from.
 
-  (none yet: milestone M0 reimplements the patterns it needed from scratch,
-   namely the local-API browser guard, token sign-in and SPA serving)
+No file is copied verbatim yet. These files are adapted from VoiceStudio
+code (rewritten, keeping its approach and some of its logic), all from
+commit 66ee6ef0c14272a7b758bea40a72722760210e91; the VoiceStudio files carry
+no copyright header of their own:
+
+  backend/framestudio/hardware/detect.py
+      from backend/core/gpu_inventory.py (PCI inventory: sysfs and registry
+      readers, vendor table, Intel iGPU address) and backend/core/nvidia_smi.py
+      (nvidia-smi location, WSL path, driver floor)
+  backend/framestudio/local_models/download.py
+      from backend/services/segmented_download.py (segmented, resumable
+      range downloads with per-range retries)
+  backend/framestudio/engines/comfyui/install.py and plan.py
+      from backend/services/sidecar_install.py (an isolated uv environment
+      per engine, installed in steps, probed before it counts as installed)
+      and backend/core/torch_indexes.py (the PyTorch index per accelerator)
+
+Milestone M0 reimplemented the patterns it needed from scratch (the
+local-API browser guard, token sign-in and SPA serving).
 
 Third-party components
 ----------------------

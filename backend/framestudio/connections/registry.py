@@ -194,6 +194,14 @@ PROVIDERS: dict[str, ProviderInfo] = {
             validator=_huggingface,
         ),
         ProviderInfo(
+            "github",
+            "GitHub",
+            "Source code of the local engine (ComfyUI and its pinned add-ons), only when you "
+            "install it. Needs no key.",
+            frozenset({"github.com", "codeload.github.com"}),
+            requires_key=False,
+        ),
+        ProviderInfo(
             "mock-cloud",
             "Mock cloud",
             "The built-in hosted test model. Needs no key and makes no network call; "

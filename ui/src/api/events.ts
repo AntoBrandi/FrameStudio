@@ -1,4 +1,5 @@
 import type { InvalidateQueryFilters, QueryClient, QueryKey } from "@tanstack/react-query";
+import { applyEngine, ENGINES_KEY, type EngineOut, type EngineState } from "@/features/engines/LocalEngine";
 import { applyInstall, LOCAL_MODELS_KEY, type LibraryModel } from "@/features/local-models/ModelLibrary";
 import type { AppSettings, GenerationOut, JobOut, Schemas } from "./client";
 
@@ -73,7 +74,11 @@ export function insertGenerations(queryClient: QueryClient, generations: Generat
   for (const generation of [...generations].reverse()) {
     for (const query of queryClient.getQueryCache().findAll({ queryKey: GENERATIONS_KEY })) {
       if (!listsGeneration(query.queryKey, generation)) continue;
-      queryClient.setQueryData<GenerationOut[]>(query.queryKey, (list) => upsertById(list, generation));
+      // An event may have arrived before the POST answered (a job that fails
+      // at once): what is cached is newer than this response, so keep it.
+      queryClient.setQueryData<GenerationOut[]>(query.queryKey, (list) =>
+        list?.some((entry) => entry.id === generation.id) ? list : upsertById(list, generation),
+      );
     }
   }
 }
@@ -155,6 +160,14 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
   });
 
   source.addEventListener("shot.updated", () => void refresh(queryClient, { queryKey: SHOTS_KEY }));
+
+  // Local engines (M3.3): install, start, stop and loaded model, as they change.
+  source.addEventListener("engine.updated", (event) => {
+    const state = parse<EngineState>(event as MessageEvent<string>);
+    const inFlight = queryClient.getQueryState(ENGINES_KEY)?.fetchStatus === "fetching";
+    queryClient.setQueryData<EngineOut[]>(ENGINES_KEY, (list) => applyEngine(list, state));
+    if (inFlight) void refresh(queryClient, { queryKey: ENGINES_KEY, exact: true });
+  });
 
   // Model downloads (M3.4): progress lands in the library list as it arrives.
   source.addEventListener("model_install.updated", (event) => {
