@@ -26,6 +26,7 @@ function engine(patch: Partial<EngineOut> = {}): EngineOut {
     install_job_id: null,
     plan: "ComfyUI v0.45.0 · PyTorch 2.14.1 for CUDA 13.0",
     plan_note: null,
+    installable: true,
     ...patch,
   };
 }

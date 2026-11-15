@@ -3,7 +3,7 @@
 id: sdxl
 name: SDXL 1.0 (local)
 description: Fallback stills that run on almost any GPU, on this machine. Needs the local engine and the downloaded checkpoint.
-provider: comfyui
+provider: local
 runtime: local
 modes: [image]
 capabilities: [text_to_image]
@@ -36,6 +36,12 @@ auto_rank: 30
 prompt_profile: diffusion
 local_model: sdxl-base
 template: sdxl
+sdcpp:
+  recipe: sdxl-checkpoint
+  slots: {checkpoints: model}
+  cfg: 7.0
+  sampler: dpm++2m
+  scheduler: karras
 fixtures:
   - mode: image
     params: { aspect: "1:1" }

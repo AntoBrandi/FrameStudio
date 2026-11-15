@@ -116,7 +116,7 @@ def _variant_fit(
         variant_id=variant_id,
         label=variant.label,
         fit=fit,
-        bytes=catalog.variant_bytes(variant),
+        bytes=catalog.variant_bytes(variant, fit.engine),
         curated=profile.tier in variant.curated_on,
         verified_on=verified,
         estimate=estimate if fit.rating != "wont_fit" else None,
@@ -160,7 +160,11 @@ def choose(
 
 def _bytes(catalog: LocalCatalog, choices: list[ModelChoice]) -> int:
     files = {
-        f for c in choices for f in catalog.models[c.model_id].variants[c.variant.variant_id].files
+        f
+        for c in choices
+        for f in catalog.models[c.model_id]
+        .variants[c.variant.variant_id]
+        .files_for(c.variant.fit.engine)
     }
     return sum(catalog.files[f].bytes for f in files)
 

@@ -3,7 +3,7 @@
 id: flux2-klein-4b
 name: FLUX.2 klein 4B (local)
 description: Fast stills in four steps, on this machine. Needs the local engine and a downloaded variant.
-provider: comfyui
+provider: local
 runtime: local
 modes: [image]
 capabilities: [text_to_image]
@@ -36,6 +36,11 @@ auto_rank: 12
 prompt_profile: generic
 local_model: flux2-klein-4b
 template: flux2_klein
+sdcpp:
+  recipe: flux2-klein-4b
+  slots: {diffusion_models: diffusion_model, text_encoders: llm, vae: vae}
+  cfg: 1.0
+  sampler: euler
 fixtures:
   - mode: image
     params: { aspect: "4:3" }

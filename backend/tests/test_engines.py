@@ -739,9 +739,10 @@ def demo(config: Config, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
         yield client
 
 
-def _engine(client: TestClient) -> dict[str, Any]:
-    [engine] = client.get("/api/engines").json()
-    return engine  # type: ignore[no-any-return]
+def _engine(client: TestClient, engine_id: str = "comfyui") -> dict[str, Any]:
+    engines = {e["id"]: e for e in client.get("/api/engines").json()}
+    assert list(engines) == ["comfyui", "sdcpp"]
+    return engines[engine_id]  # type: ignore[no-any-return]
 
 
 def test_engine_life_cycle_through_the_api(demo: TestClient) -> None:
@@ -788,6 +789,17 @@ def test_local_generation_end_to_end(demo: TestClient) -> None:
     assert done["status"] == "succeeded", done
     assert done["asset"]["width"] / done["asset"]["height"] == pytest.approx(1344 / 768, rel=0.03)
     assert _engine(demo)["loaded"] == "z-image-turbo/gguf-q6_k"
+    # A second generation finds the model still loaded: the job claims the GPU
+    # lane under the engine's name, never as "local" (which would release it).
+    again = demo.post(
+        "/api/generations",
+        json={"model": "z-image-turbo", "mode": "image", "prompt": "a blue kite", "seed": 8,
+              "params": {"aspect": "1:1", "steps": 4}},
+    ).json()[0]  # fmt: skip
+    queued = again
+    wait_until(lambda: settled() is not None, timeout=30)
+    engine = _engine(demo)
+    assert (engine["runs"], engine["loads"]) == (2, 1)
     demo.post("/api/engines/comfyui/stop")
 
 

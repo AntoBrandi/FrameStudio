@@ -29,6 +29,9 @@ from framestudio.config import Config
 from framestudio.connections.fake import FAL_DEMO, fal_model
 from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.engines.comfyui.provider import ComfyProvider
+from framestudio.engines.local import LocalEnginesProvider
+from framestudio.engines.sdcpp.engine import SdcppEngine
+from framestudio.engines.sdcpp.provider import SdcppProvider
 from framestudio.jobs.base import JobContext
 from framestudio.media.tools import ffmpeg_path, ffprobe_path
 from framestudio.providers.base import (
@@ -48,7 +51,7 @@ from framestudio.providers.mock import MockCloudProvider, MockProvider
 from framestudio.providers.seedance import SeedanceProvider
 from framestudio.services import Services
 
-from ..comfy_fixtures import fake_engine, mark_installed
+from ..comfy_fixtures import fake_engine, fake_sdcpp, mark_installed
 from ..conftest import TOKEN
 from .byteplus_wire import FakeBytePlus
 from .fal_wire import FakeFal
@@ -125,19 +128,25 @@ def fal() -> FalProvider:
     return FalProvider(FAL.key, httpx2.MockTransport(FAL))
 
 
-class LocalComfy:
-    """ComfyUI on this machine, played by the stand-in (decision D8): the
-    ``services`` fixture binds it to each test's app with the engine
-    installed and Z-Image Turbo's variant downloaded, and stops it after."""
+class LocalEngines:
+    """The local engines on this machine, played by their stand-ins (decision
+    D8): the ``services`` fixture binds them to each test's app, installed,
+    with the local models' variants downloaded, and stops them after. The
+    harnesses run the catalog's ``local`` provider pinned to one engine."""
 
     def __init__(self) -> None:
         self.services: Services | None = None
         self.engine: ComfyEngine | None = None
+        self.sdcpp: SdcppEngine | None = None
 
     def bind(self, services: Services) -> None:
         self.services = services
         self.engine = fake_engine(services)
+        self.sdcpp = fake_sdcpp(services)
         services.engines[self.engine.id] = self.engine
+        services.engines[self.sdcpp.id] = self.sdcpp
+        services.providers["comfyui"] = ComfyProvider(services, self.engine)
+        services.providers["sdcpp"] = SdcppProvider(services, self.sdcpp)
         mark_installed(services, "z-image-turbo", "gguf-q4_k_m")
         mark_installed(services, "wan2.2-ti2v-5b", "gguf-q4_k_m")
         mark_installed(services, "flux2-klein-4b", "gguf-q4_k_m")
@@ -145,16 +154,22 @@ class LocalComfy:
         mark_installed(services, "flux2-dev", "gguf-q4_k_m")
         mark_installed(services, "ltx-2.5", "gguf-q3_k_m")
 
-    def make(self) -> ComfyProvider:
-        return ComfyProvider(self.services, self.engine)  # type: ignore[arg-type]
+    def make(self) -> LocalEnginesProvider:
+        """``local`` on ComfyUI."""
+        return LocalEnginesProvider(self.services, ("comfyui",))  # type: ignore[arg-type]
+
+    def make_sdcpp(self) -> LocalEnginesProvider:
+        """``local`` on stable-diffusion.cpp."""
+        return LocalEnginesProvider(self.services, ("sdcpp",))  # type: ignore[arg-type]
 
     async def unbind(self) -> None:
-        if self.engine is not None:
-            await self.engine.stop()
-        self.services = self.engine = None
+        for engine in (self.engine, self.sdcpp):
+            if engine is not None:
+                await engine.stop()
+        self.services = self.engine = self.sdcpp = None
 
 
-COMFY = LocalComfy()
+COMFY = LocalEngines()
 
 HARNESSES = (
     Harness(
@@ -212,6 +227,14 @@ HARNESSES = (
         "comfyui-video",
         COMFY.make,
         ("wan2.2-ti2v-5b", "ltx-2.5"),
+        failing={},
+        fast={},
+        failing_prompt="force engine error",
+    ),
+    Harness(
+        "sdcpp",
+        COMFY.make_sdcpp,
+        ("z-image-turbo", "flux2-klein-4b", "sdxl"),
         failing={},
         fast={},
         failing_prompt="force engine error",

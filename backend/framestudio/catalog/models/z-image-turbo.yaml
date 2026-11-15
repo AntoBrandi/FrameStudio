@@ -3,7 +3,7 @@
 id: z-image-turbo
 name: Z-Image Turbo (local)
 description: Fast stills and keyframes in eight steps, on this machine. Needs the local engine and a downloaded variant.
-provider: comfyui
+provider: local
 runtime: local
 modes: [image]
 capabilities: [text_to_image]
@@ -37,6 +37,13 @@ auto_rank: 10
 prompt_profile: generic
 local_model: z-image-turbo
 template: z_image_turbo
+sdcpp:
+  recipe: z-image-turbo
+  slots: {diffusion_models: diffusion_model, text_encoders: llm, vae: vae}
+  cfg: 1.0
+  sampler: res_multistep
+  scheduler: simple
+  flow_shift: 3.0
 fixtures:
   - mode: image
     params: { aspect: "16:9" }

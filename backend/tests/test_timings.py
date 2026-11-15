@@ -37,8 +37,8 @@ CLIP_720 = Shape("video", 1280, 704, 49, 20)
 
 def _m(variant: str, shape: Shape, warm: float, step: float | None, cold: float | None = None,
        *, model: str = "z-image-turbo", gpu: str | None = GPU, tier: Any = "6gb",
-       source: str = "laptop") -> Measurement:  # fmt: skip
-    return Measurement(source, gpu, tier, model, variant, shape, cold, warm, step)
+       source: str = "laptop", engine: str = "comfyui") -> Measurement:  # fmt: skip
+    return Measurement(source, engine, gpu, tier, model, variant, shape, cold, warm, step)
 
 
 def test_the_simulated_laptop_is_the_measured_one() -> None:
@@ -161,10 +161,11 @@ def _report(**extra: Any) -> HwReport:
             ram_gb=37.5,
         ),
         software=ReportSoftware(
-            framestudio="0.1.0", engine="comfyui", engine_version="v0.45.0", python="3.13.18"
+            framestudio="0.1.0", engines={"comfyui": "v0.45.0"}, python="3.13.18"
         ),
         runs=[
             ReportRun(
+                engine="comfyui",
                 model="z-image-turbo",
                 local_model="z-image-turbo",
                 variant="int8",
@@ -180,6 +181,7 @@ def _report(**extra: Any) -> HwReport:
                 step_s=1.1,
             ),
             ReportRun(
+                engine="comfyui",
                 model="wan2.2-ti2v-5b",
                 local_model="wan2.2-ti2v-5b",
                 variant="fp8",

@@ -114,6 +114,8 @@ class HardwareProfile(BaseModel):
     os: Literal["linux", "windows", "macos", "other"]
     os_version: str = ""
     arch: str = ""
+    #: The processor's name, for CPU-only hardware reports (M3.8).
+    cpu: str = ""
     wsl: bool = False
     #: NVIDIA: whether the driver can run CUDA 12 builds (None when unknown).
     driver_ok: bool | None = None

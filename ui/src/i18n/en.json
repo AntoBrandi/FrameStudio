@@ -1009,8 +1009,8 @@
     "cancel": "Cancel"
   },
   "engine": {
-    "title": "Local engine",
-    "help": "Runs the local models on this machine. It listens on this computer only and is installed only when you ask.",
+    "title": "Local engines",
+    "help": "Run the local models on this machine: ComfyUI where it is strongest (NVIDIA, AMD with ROCm, Apple), stable-diffusion.cpp on CPU-only and Vulkan machines. Each listens on this computer only and is installed only when you ask.",
     "status": {
       "missing": "not installed",
       "installing": "installing",
@@ -1034,6 +1034,7 @@
     "installSize": "Install ({{size}})",
     "confirmTitle": "Install the local engine?",
     "confirmBody": "FrameStudio will download {{plan}}: ComfyUI's source from GitHub, then Python packages from PyPI and PyTorch's own index, about {{size}} in all. Nothing else is sent.",
+    "confirmBodySdcpp": "FrameStudio will download {{plan}} from GitHub: prebuilt programs checked against their pinned checksum, about {{size}} unpacked. Nothing else is sent.",
     "confirmInstall": "Download and install",
     "cancel": "Cancel",
     "start": "Start",

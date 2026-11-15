@@ -41,7 +41,7 @@ from framestudio.engines.comfyui.flags import (
     read_log_line,
 )
 from framestudio.engines.comfyui.install import install_comfyui, tree_bytes
-from framestudio.engines.comfyui.plan import EnginePaths, install_plan
+from framestudio.engines.comfyui.plan import EnginePaths, InstallPlan, install_plan
 from framestudio.jobs.base import JobError
 from framestudio.net import loopback_client, loopback_websocket
 from framestudio.providers.base import GenerationOutput, ProviderError
@@ -127,6 +127,10 @@ class ComfyEngine:
             and self._process.returncode is None
             and self._port is not None
         )
+
+    def plan(self) -> InstallPlan:
+        """What an install brings on this machine (the PyTorch build), and its size."""
+        return install_plan(self._services.hardware.profile())
 
     def launch_plan(self) -> LaunchPlan:
         profile = self._services.hardware.profile()

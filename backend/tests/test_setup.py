@@ -60,13 +60,14 @@ def test_apply_installs_the_engine_then_the_chosen_variants(demo: TestClient) ->
     applied = demo.post("/api/setup/apply", json=body)
     assert applied.status_code == 200, applied.text
     out = applied.json()
-    assert out["engine"]["install_job_id"]
+    [engine] = out["engines"]  # the 8 GB desktop runs Z-Image on ComfyUI
+    assert engine["id"] == "comfyui" and engine["install_job_id"]
     [install] = out["installs"]
     assert (install["model_id"], install["variant_id"]) == ("z-image-turbo", "test-tiny")
     assert out["bytes"] == install["bytes_total"]  # the stand-in engine has nothing to download
 
     def ready() -> bool:
-        engine = demo.get("/api/engines").json()[0]
+        engine = next(e for e in demo.get("/api/engines").json() if e["id"] == "comfyui")
         installs = demo.get("/api/local-models/installs").json()
         return engine["status"] == "installed" and installs[0]["status"] == "installed"
 
@@ -86,7 +87,7 @@ def test_apply_checks_what_it_is_given(demo: TestClient) -> None:
     director = demo.post("/api/setup/apply", json={"packs": ["offline-director"]})
     assert director.status_code == 409 and "engine" in director.json()["detail"]
     nothing = demo.post("/api/setup/apply", json={"packs": []}).json()
-    assert nothing == {"installs": [], "engine": None, "bytes": 0}  # hosted only
+    assert nothing == {"installs": [], "engines": [], "bytes": 0}  # hosted only
     assert demo.get("/api/jobs").json() == []
 
 

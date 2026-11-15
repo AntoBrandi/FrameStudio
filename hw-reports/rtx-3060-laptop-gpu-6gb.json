@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "rtx-3060-laptop-gpu-6gb",
   "date": "2026-11-15",
   "source": "test-machine",
@@ -12,18 +12,21 @@
     "accelerator": "cuda",
     "tier": "6gb",
     "os": "Ubuntu 26.04.1 LTS",
-    "ram_gb": 37.5
+    "ram_gb": 37.5,
+    "cpu": "AMD Ryzen 7 5800H with Radeon Graphics"
   },
   "software": {
     "framestudio": "0.1.0",
-    "engine": "comfyui",
-    "engine_version": "v0.45.0",
+    "engines": {
+      "comfyui": "v0.45.0"
+    },
     "torch": "2.14.1+cu130",
     "python": "3.13.18"
   },
   "engine_start_s": 5.5,
   "runs": [
     {
+      "engine": "comfyui",
       "model": "flux2-klein-4b",
       "local_model": "flux2-klein-4b",
       "variant": "gguf-q4_k_m",
@@ -45,6 +48,7 @@
       "error": null
     },
     {
+      "engine": "comfyui",
       "model": "sdxl",
       "local_model": "sdxl-base",
       "variant": "fp16",
@@ -66,6 +70,7 @@
       "error": null
     },
     {
+      "engine": "comfyui",
       "model": "z-image-turbo",
       "local_model": "z-image-turbo",
       "variant": "int8",
@@ -87,6 +92,7 @@
       "error": null
     },
     {
+      "engine": "comfyui",
       "model": "wan2.2-ti2v-5b",
       "local_model": "wan2.2-ti2v-5b",
       "variant": "fp8",
@@ -110,6 +116,7 @@
       "error": null
     },
     {
+      "engine": "comfyui",
       "model": "wan2.2-ti2v-5b",
       "local_model": "wan2.2-ti2v-5b",
       "variant": "fp8",
@@ -135,31 +142,37 @@
   ],
   "skipped": [
     {
+      "engine": null,
       "local_model": "birefnet",
       "variant": "default",
       "reason": "No local workflow for it yet."
     },
     {
+      "engine": null,
       "local_model": "depth-anything-3-small",
       "variant": "default",
       "reason": "No local workflow for it yet."
     },
     {
+      "engine": null,
       "local_model": "gemma-4-e4b",
       "variant": "gguf-q4_k_m",
       "reason": "Runs on llama.cpp, which FrameStudio does not run yet."
     },
     {
+      "engine": null,
       "local_model": "qwen3-vl-4b",
       "variant": "gguf-q4_k_m",
       "reason": "Runs on llama.cpp, which FrameStudio does not run yet."
     },
     {
+      "engine": null,
       "local_model": "realesrgan-x4",
       "variant": "default",
       "reason": "No local workflow for it yet."
     },
     {
+      "engine": null,
       "local_model": "rife",
       "variant": "default",
       "reason": "No local workflow for it yet."

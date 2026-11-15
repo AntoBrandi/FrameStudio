@@ -305,7 +305,7 @@ def cmd_smoke(args: argparse.Namespace) -> int:
 
     from framestudio.app import create_app
     from framestudio.config import Config
-    from framestudio.engines.comfyui import smoke
+    from framestudio.engines import smoke
     from framestudio.local_models import reports
 
     _apply_env(args)
@@ -313,11 +313,12 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     services = app.state.services
     only = args.models.split(",") if args.models else None
     variants = args.variants.split(",") if args.variants else None
-    plan = smoke.matrix(services, only, variants)
+    plan = smoke.matrix(services, only, variants, args.engine)
     profile = services.hardware.profile()
     print(f"{reports.report_id(profile)} ({profile.tier}):")
     for item in plan:
-        print(f"  {item.local_model} / {item.variant}: {item.skip or 'runs'}")
+        where = f" on {smoke.ENGINE_NAMES[item.engine]}" if item.engine else ""
+        print(f"  {item.local_model} / {item.variant}{where}: {item.skip or 'runs'}")
     if args.dry_run or not plan:
         return 0
     if reports.REPORTS.is_dir():
@@ -331,7 +332,8 @@ def cmd_smoke(args: argparse.Namespace) -> int:
         try:
             return await smoke.smoke(services, plan, args.runs, out_dir, args.source)
         finally:
-            await services.engines["comfyui"].stop()
+            for engine in services.engines.values():
+                await engine.stop()
 
     report = asyncio.run(run())
     path = folder / f"{report.id}.json"
@@ -411,13 +413,18 @@ def main(argv: list[str] | None = None) -> int:
     smoke_cmd = sub.add_parser(
         "smoke",
         help="run every variant curated for this machine's tier and write its hardware "
-        "report (M3.7)",
+        "report (M3.7, M3.8)",
     )
     smoke_cmd.add_argument("--models", help="comma-separated model ids (default: all)")
     smoke_cmd.add_argument(
         "--variants", help="exactly these, comma-separated model/variant (curated or not)"
     )
     smoke_cmd.add_argument("--runs", type=int, default=2, help="runs at the default size")
+    smoke_cmd.add_argument(
+        "--engine",
+        choices=["comfyui", "sdcpp"],
+        help="run every variant on this engine (default: the one this machine uses for each)",
+    )
     smoke_cmd.add_argument(
         "--source", choices=["test-machine", "rented", "community"], default="community"
     )

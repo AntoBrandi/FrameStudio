@@ -43,6 +43,9 @@ from framestudio.db.session import Database
 from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.engines.comfyui.provider import ComfyProvider
 from framestudio.engines.jobs import EngineInstallJob
+from framestudio.engines.local import LocalEnginesProvider
+from framestudio.engines.sdcpp.engine import SdcppEngine
+from framestudio.engines.sdcpp.provider import SdcppProvider
 from framestudio.events import EventBus
 from framestudio.generation import GenerateHostedJob, GenerateJob, GenerateRemoteJob
 from framestudio.hardware.service import HardwareService
@@ -208,11 +211,16 @@ def create_app(
     ]
     services.jobs = JobQueue(services, kinds, lane_limits)
     services.model_library = ModelLibrary(services, services.local_catalog)
-    # The local engine (M3.3): ComfyUI, or its stand-in in the offline demo.
+    # The local engines (M3.3, M3.8): ComfyUI and stable-diffusion.cpp, or
+    # their stand-ins in the offline demo; ``local`` picks one per machine.
     comfy = ComfyEngine(services, fake=config.fake_providers)
+    sdcpp = SdcppEngine(services, fake=config.fake_providers)
     services.engines[comfy.id] = comfy
+    services.engines[sdcpp.id] = sdcpp
     if providers is None:
         services.providers[comfy.id] = ComfyProvider(services, comfy)
+        services.providers[sdcpp.id] = SdcppProvider(services, sdcpp)
+    services.providers.setdefault(LocalEnginesProvider.id, LocalEnginesProvider(services))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:

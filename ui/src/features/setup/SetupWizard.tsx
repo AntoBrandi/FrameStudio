@@ -22,7 +22,7 @@ type Mode = Recommendation["mode"];
 type StepId = "welcome" | "machine" | "mode" | "models" | "connect" | "download" | "first";
 
 /** Engines FrameStudio runs today (the backend's ENGINES_READY). */
-const READY_ENGINES = new Set(["comfyui"]);
+const READY_ENGINES = new Set(["comfyui", "sdcpp"]);
 /** Providers in the order setup offers them: language models, then Google, then BytePlus. */
 const PROVIDER_ORDER = ["openai", "anthropic", "google", "byteplus", "fal"];
 
@@ -405,10 +405,14 @@ function ModelsStep({
   const { data: engines = [] } = $api.useQuery("get", "/api/engines");
   const chosen = advice.packs.filter((p) => packs.has(p.id));
   const models = chosen.flatMap((p) => p.models);
-  const bytesOf = (m: PackChoice["models"][number]) =>
-    m.variants.find((v) => v.variant_id === (variants[m.model_id] ?? m.variant.variant_id))?.bytes ?? m.variant.bytes;
-  const engine = engines.find((e) => e.id === "comfyui");
-  const engineBytes = models.length && engine && engine.status === "missing" ? (engine.install_bytes ?? 0) : 0;
+  const chosenVariant = (m: PackChoice["models"][number]) =>
+    m.variants.find((v) => v.variant_id === (variants[m.model_id] ?? m.variant.variant_id)) ?? m.variant;
+  const bytesOf = (m: PackChoice["models"][number]) => chosenVariant(m).bytes;
+  // The engines the chosen variants run on here (M3.8), the ones still to install.
+  const needed = new Set<string>(models.map((m) => chosenVariant(m).fit.engine ?? "comfyui"));
+  const engineBytes = engines
+    .filter((e) => needed.has(e.id) && e.status === "missing")
+    .reduce((sum, e) => sum + (e.install_bytes ?? 0), 0);
   const total = models.reduce((sum, m) => sum + bytesOf(m), 0) + engineBytes;
   const licenses = [...new Set(models.filter((m) => m.license.accept).map((m) => m.license.name))];
 
@@ -597,11 +601,18 @@ function DownloadStep({
     })();
   }, [applied, packs, variants, accepted, onApplied, queryClient]);
 
-  const engine = engines.find((e) => e.id === "comfyui");
-  const engineJob = jobs.find((j) => j.id === engine?.install_job_id);
   const rows = models.flatMap((m) =>
     Object.values(m.installs).map((install) => ({ name: m.name, install, label: install.variant_id })),
   );
+  // The engines the downloads run on here (M3.8).
+  const needed = new Set<string>(
+    rows.map(
+      ({ install }) =>
+        models.find((m) => m.model_id === install.model_id)?.variants.find((v) => v.variant_id === install.variant_id)
+          ?.fit.engine ?? "comfyui",
+    ),
+  );
+  const shown = engines.filter((e) => needed.has(e.id) && (e.install_job_id || e.status !== "missing"));
   return (
     <>
       <h1 className="font-display text-3xl font-semibold">{t("wizard.download.title")}</h1>
@@ -612,19 +623,28 @@ function DownloadStep({
         </p>
       ) : null}
       <ul className="flex flex-col gap-3" data-testid="setup-downloads">
-        {engine && (engine.install_job_id || engine.status !== "missing") ? (
-          <li className="flex flex-col gap-1" data-testid="setup-download-engine" data-status={engine.status}>
-            <span className="flex items-center gap-2 text-sm">
-              <Download className="size-4 text-muted" aria-hidden />
-              {t("wizard.download.engine", { name: engine.name })}
-              <span className="ml-auto font-mono text-xs text-muted">{t(`engine.status.${engine.status}`)}</span>
-            </span>
-            <Progress
-              value={engine.status === "missing" || engine.status === "installing" ? (engineJob?.progress ?? 0) : 1}
-              label={engine.name}
-            />
-          </li>
-        ) : null}
+        {shown.map((engine) => {
+          const engineJob = jobs.find((j) => j.id === engine.install_job_id);
+          return (
+            <li
+              key={engine.id}
+              className="flex flex-col gap-1"
+              data-testid="setup-download-engine"
+              data-engine={engine.id}
+              data-status={engine.status}
+            >
+              <span className="flex items-center gap-2 text-sm">
+                <Download className="size-4 text-muted" aria-hidden />
+                {t("wizard.download.engine", { name: engine.name })}
+                <span className="ml-auto font-mono text-xs text-muted">{t(`engine.status.${engine.status}`)}</span>
+              </span>
+              <Progress
+                value={engine.status === "missing" || engine.status === "installing" ? (engineJob?.progress ?? 0) : 1}
+                label={engine.name}
+              />
+            </li>
+          );
+        })}
         {rows.map(({ name, install }) => (
           <li
             key={install.id}

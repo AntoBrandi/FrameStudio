@@ -148,6 +148,22 @@ class Fixture(_Strict):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+class SdcppRecipe(_Strict):
+    """How stable-diffusion.cpp runs a local model (M3.8): the server's
+    built-in recipe, which recipe slot each of the variant's files fills (by
+    its model folder), and the sampling the ComfyUI template uses, so both
+    engines make the same kind of picture."""
+
+    recipe: str = Field(min_length=1)
+    #: Model folder (``diffusion_models``, ``text_encoders``, ``vae``,
+    #: ``checkpoints``) to recipe slot (``diffusion_model``, ``llm``, ``vae``, ``model``).
+    slots: dict[str, str] = Field(min_length=1)
+    cfg: float = Field(default=1.0, ge=0)
+    sampler: str = "euler"
+    scheduler: str | None = None
+    flow_shift: float | None = None
+
+
 class ModelSpec(_Strict):
     id: str
     name: str = Field(min_length=1)
@@ -180,6 +196,9 @@ class ModelSpec(_Strict):
     #: variant runs, and the engine's workflow template.
     local_model: str | None = None
     template: str | None = None
+    #: The same model on stable-diffusion.cpp (M3.8); the ``local`` provider
+    #: picks the engine per machine.
+    sdcpp: SdcppRecipe | None = None
     fixtures: list[Fixture] = Field(min_length=1)
 
     @field_validator("id")

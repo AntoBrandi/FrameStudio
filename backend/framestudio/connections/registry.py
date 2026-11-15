@@ -196,9 +196,12 @@ PROVIDERS: dict[str, ProviderInfo] = {
         ProviderInfo(
             "github",
             "GitHub",
-            "Source code of the local engine (ComfyUI and its pinned add-ons), only when you "
-            "install it. Needs no key.",
-            frozenset({"github.com", "codeload.github.com"}),
+            "The local engines, only when you install one: ComfyUI's source and its pinned "
+            "add-ons, and stable-diffusion.cpp's prebuilt programs. Needs no key.",
+            # Release archives redirect to GitHub's asset storage (M3.8).
+            frozenset(
+                {"github.com", "codeload.github.com", "release-assets.githubusercontent.com"}
+            ),
             requires_key=False,
         ),
         ProviderInfo(

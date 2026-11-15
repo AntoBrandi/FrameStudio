@@ -32,8 +32,6 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from framestudio.catalog import ModelSpec, validate_params
-from framestudio.engines.base import EngineRun
-from framestudio.engines.comfyui.binding import bind
 from framestudio.jobs.base import JobContext
 from framestudio.local_models.reports import report_id
 from framestudio.providers.base import GenerationRequest, ProviderError
@@ -41,6 +39,7 @@ from framestudio.providers.base import GenerationRequest, ProviderError
 if TYPE_CHECKING:
     from framestudio.engines.comfyui.engine import ComfyEngine
     from framestudio.engines.comfyui.provider import ComfyProvider
+    from framestudio.engines.local import EngineProvider
     from framestudio.services import Services
 
 RESULTS = Path(__file__).resolve().parents[2] / "local_models" / "benchmarks.yaml"
@@ -164,15 +163,14 @@ class Timed:
 
 async def timed_run(
     services: Services,
-    engine: ComfyEngine,
-    provider: ComfyProvider,
+    provider: EngineProvider,
     spec: ModelSpec,
     variant: str,
     request: GenerationRequest,
     prefix: str,
 ) -> Timed:
-    """One generation on the running engine, timed (wall clock and steps)."""
-    assert spec.local_model is not None and spec.template is not None
+    """One generation on the provider's running engine, timed (wall clock and steps)."""
+    assert spec.local_model is not None
     marks: list[float] = []
 
     def report(_job: str, _fraction: float, message: str | None) -> None:
@@ -180,13 +178,9 @@ async def timed_run(
             marks.append(time.monotonic())
 
     ctx = JobContext(f"bench-{variant}", {}, 1, services, report)
-    values = provider.values(spec, variant, request, prefix)
-    workflow = bind(spec.template, values, tiled_vae=engine.launch_plan().tiled_vae)
+    job = provider.build(spec, variant, request, prefix)
     began = time.monotonic()
-    done = await engine.run(
-        EngineRun(workflow=workflow, model=f"{spec.local_model}/{variant}", output_prefix=prefix),
-        ctx,
-    )
+    done = await provider.engine.run(job, ctx)
     seconds = time.monotonic() - began
     step_s = (marks[-1] - marks[0]) / (len(marks) - 1) if len(marks) >= 2 else None
     [output] = done.outputs[:1]
@@ -256,7 +250,7 @@ async def bench_variant(
                 model=spec.id,
             )
             prefix = f"framestudio/bench/{spec.id}-{variant}-{index}"
-            timed = await timed_run(services, engine, provider, spec, variant, request, prefix)
+            timed = await timed_run(services, provider, spec, variant, request, prefix)
             times.append(timed.seconds)
             if timed.step_s is not None:
                 steps.append(timed.step_s)

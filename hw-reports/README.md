@@ -1,7 +1,8 @@
 # Hardware reports
 
-How FrameStudio's local models run on real machines (plan step M3.7). Each file is one machine:
-for every model variant curated for its tier, the time of the first generation in a fresh engine
+How FrameStudio's local models run on real machines (plan steps M3.7, M3.8). Each file is one
+machine: for every model variant curated for its tier, on the engine that machine runs it with
+(ComfyUI or stable-diffusion.cpp), the time of the first generation in a fresh engine
 (loading the model included) and of the ones after, seconds per sampler step, peak GPU memory
 and peak RAM, or the error it stopped with; and which curated variants were not run, with the
 reason.
@@ -10,6 +11,9 @@ FrameStudio reads them for two things:
 
 - **Verified-on badges**: Settings › Models, the setup wizard and the recommendations show where
   a variant has run ("Verified on 6 GB GPU").
+- **Choosing the engine**: when a report verified a variant on one engine for the machine's tier,
+  that engine runs it there (otherwise ComfyUI on NVIDIA, AMD with ROCm and Apple, and
+  stable-diffusion.cpp on CPU-only and Vulkan machines).
 - **Time estimates**: the composer's estimate for a local model, and each variant's "~13 s a
   picture", start from the closest measurement (the same variant before another format of the
   model, this machine before another of its tier, this tier before another one) and scale it to
@@ -28,7 +32,9 @@ uv run framestudio smoke --dry-run --data-dir <data folder>   # what would run, 
 uv run framestudio smoke --data-dir <data folder>             # runs it; writes hw-reports/<id>.json
 ```
 
-The id is the GPU's name and the tier, such as `rtx-3060-laptop-gpu-6gb`. Running it again
+The id is the GPU's name and the tier, such as `rtx-3060-laptop-gpu-6gb` (the processor's name on
+a CPU-only machine, such as `ryzen-7-5800h-cpu`). `--engine comfyui|sdcpp` runs every variant on
+one engine instead of the one the machine would pick. Running it again
 replaces the variants it covers and keeps the rest; `--models` limits it to some models,
 `--variants model/variant,...` runs exactly those (curated or not). Each variant runs twice at
 the model's default settings (`--runs` changes it: the first run loads the model); a video model

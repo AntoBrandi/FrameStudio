@@ -2038,6 +2038,10 @@
             ],
             "title": "Install Job Id"
           },
+          "installable": {
+            "title": "Installable",
+            "type": "boolean"
+          },
           "loaded": {
             "anyOf": [
               {
@@ -2127,7 +2131,8 @@
           "install_bytes",
           "install_job_id",
           "plan",
-          "plan_note"
+          "plan_note",
+          "installable"
         ],
         "title": "EngineOut",
         "type": "object"
@@ -3513,6 +3518,11 @@
             "title": "Arch",
             "type": "string"
           },
+          "cpu": {
+            "default": "",
+            "title": "Cpu",
+            "type": "string"
+          },
           "detected_tier": {
             "enum": [
               "cpu",
@@ -3653,6 +3663,7 @@
           "os",
           "os_version",
           "arch",
+          "cpu",
           "wsl",
           "driver_ok",
           "notes",
@@ -6917,15 +6928,12 @@
             "title": "Bytes",
             "type": "integer"
           },
-          "engine": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EngineOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "engines": {
+            "items": {
+              "$ref": "#/components/schemas/EngineOut"
+            },
+            "title": "Engines",
+            "type": "array"
           },
           "installs": {
             "items": {
@@ -6937,7 +6945,7 @@
         },
         "required": [
           "installs",
-          "engine",
+          "engines",
           "bytes"
         ],
         "title": "SetupApplied",
@@ -8078,6 +8086,10 @@
             "title": "Date",
             "type": "string"
           },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
           "gpu": {
             "anyOf": [
               {
@@ -8119,6 +8131,7 @@
         },
         "required": [
           "report",
+          "engine",
           "gpu",
           "tier",
           "date",
@@ -11228,6 +11241,7 @@
     },
     "/api/engines": {
       "get": {
+        "description": "The local engines: ComfyUI, then stable-diffusion.cpp (M3.8).",
         "operationId": "engines",
         "responses": {
           "200": {
@@ -11292,7 +11306,7 @@
     },
     "/api/engines/{engine_id}/install": {
       "post": {
-        "description": "Install the engine (ComfyUI and PyTorch for this GPU) as a job.",
+        "description": "Install the engine (ComfyUI with PyTorch for this GPU, or the\nstable-diffusion.cpp build for this machine) as a job.",
         "operationId": "install_engine",
         "parameters": [
           {

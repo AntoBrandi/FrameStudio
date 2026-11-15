@@ -36,7 +36,8 @@ if TYPE_CHECKING:
 
 #: The committed reports, at the top of a source checkout.
 REPORTS = Path(__file__).resolve().parents[3] / "hw-reports"
-SCHEMA_VERSION = 1
+#: 2 (M3.8): each run names its engine; the software lists each engine's version.
+SCHEMA_VERSION = 2
 _ID = r"^[a-z0-9][a-z0-9.+-]*$"
 _STRICT = ConfigDict(extra="forbid")
 
@@ -46,6 +47,8 @@ class ReportMachine(BaseModel):
 
     gpu: str | None
     vendor: Vendor | None = None
+    #: The processor's name (what runs a CPU-only report).
+    cpu: str | None = None
     #: Dedicated GPU memory (unified memory on Apple Silicon).
     vram_gb: float = Field(ge=0)
     compute_capability: str | None = None
@@ -60,8 +63,9 @@ class ReportSoftware(BaseModel):
     model_config = _STRICT
 
     framestudio: str
-    engine: Engine
-    engine_version: str | None
+    #: Each engine that ran, with its version (ComfyUI's tag, sd.cpp's release).
+    engines: dict[Engine, str | None]
+    #: ComfyUI's PyTorch build, when ComfyUI ran.
     torch: str | None = None
     python: str
 
@@ -71,6 +75,8 @@ class ReportRun(BaseModel):
 
     model_config = _STRICT
 
+    #: The engine that ran it.
+    engine: Engine
     #: The catalog model whose workflow ran (``sdxl``), and the local model
     #: and variant it ran with (``sdxl-base`` / ``fp16``).
     model: str
@@ -115,6 +121,8 @@ class ReportRun(BaseModel):
 class ReportSkip(BaseModel):
     model_config = _STRICT
 
+    #: The engine it would have run on (None: no engine could).
+    engine: Engine | None = None
     local_model: str
     variant: str
     reason: str
@@ -123,7 +131,7 @@ class ReportSkip(BaseModel):
 class HwReport(BaseModel):
     model_config = _STRICT
 
-    schema_version: Literal[1] = SCHEMA_VERSION
+    schema_version: Literal[2] = SCHEMA_VERSION
     #: The file name without ``.json``: the GPU and the tier.
     id: str = Field(pattern=_ID)
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
@@ -139,23 +147,27 @@ class HwReport(BaseModel):
 
 
 def report_id(profile: HardwareProfile) -> str:
-    """``rtx-3060-laptop-gpu-6gb``: the GPU's name and the tier."""
-    gpu = profile.gpu
-    name = gpu.name if gpu else "cpu"
-    for prefix in ("NVIDIA GeForce ", "NVIDIA ", "AMD Radeon ", "Apple "):
+    """``rtx-3060-laptop-gpu-6gb``: the GPU's name and the tier (the
+    processor's name on a CPU-only machine: ``ryzen-7-5800h-cpu``)."""
+    gpu = profile.gpu if profile.accelerator != "cpu" else None
+    name = gpu.name if gpu else (profile.cpu or "cpu")
+    if gpu is None:
+        name = name.split(" with ")[0]  # "AMD Ryzen 7 5800H with Radeon Graphics"
+    for prefix in ("NVIDIA GeForce ", "NVIDIA ", "AMD Radeon ", "AMD ", "Intel(R) Core(TM) ",
+                   "Intel ", "Apple "):  # fmt: skip
         name = name.removeprefix(prefix)
     slug = re.sub(r"[^a-z0-9.+]+", "-", name.lower()).strip("-") or "gpu"
     return slug if slug == profile.tier else f"{slug}-{profile.tier}"
 
 
-def describe(services: Services, engine_version: str | None, torch: str | None) -> tuple[
-    ReportMachine, ReportSoftware
-]:  # fmt: skip
+def describe(
+    services: Services, engines: dict[str, str | None], torch: str | None
+) -> tuple[ReportMachine, ReportSoftware]:
     """This machine and the software a report was made with."""
     from framestudio import __version__
 
     profile = services.hardware.profile()
-    gpu = profile.gpu
+    gpu = profile.gpu if profile.accelerator != "cpu" else None
     machine = ReportMachine(
         gpu=gpu.name if gpu else None,
         vendor=gpu.vendor if gpu else None,
@@ -166,11 +178,11 @@ def describe(services: Services, engine_version: str | None, torch: str | None) 
         tier=profile.tier,
         os=profile.os_version or profile.os,
         ram_gb=profile.ram_gb,
+        cpu=profile.cpu or None,
     )
     software = ReportSoftware(
         framestudio=__version__,
-        engine="comfyui",
-        engine_version=engine_version,
+        engines=engines,  # type: ignore[arg-type]
         torch=torch,
         python=sys.version.split()[0],
     )
@@ -215,18 +227,28 @@ def merge(old: HwReport | None, new: HwReport) -> HwReport:
     replace the old ones; the rest of ``old`` stays."""
     if old is None:
         return new
-    covered = {(r.local_model, r.variant) for r in new.runs} | {
-        (s.local_model, s.variant) for s in new.skipped
+    covered = {(r.engine, r.local_model, r.variant) for r in new.runs} | {
+        (s.engine, s.local_model, s.variant) for s in new.skipped
     }
-    runs = [r for r in old.runs if (r.local_model, r.variant) not in covered] + new.runs
-    skipped = [s for s in old.skipped if (s.local_model, s.variant) not in covered] + new.skipped
+    runs = [r for r in old.runs if (r.engine, r.local_model, r.variant) not in covered]
+    skipped = [s for s in old.skipped if (s.engine, s.local_model, s.variant) not in covered]
+    ran = {(r.local_model, r.variant) for r in [*runs, *new.runs]}
+    runs += new.runs
+    # A variant that ran on one engine is no longer "skipped" for having no engine.
+    skipped = [s for s in skipped if s.engine is not None or (s.local_model, s.variant) not in ran]
+    skipped += new.skipped
     order = {"image": 0, "video": 1}
-    runs.sort(key=lambda r: (order[r.mode], r.local_model, r.variant, r.work))
-    skipped.sort(key=lambda s: (s.local_model, s.variant))
+    runs.sort(key=lambda r: (r.engine, order[r.mode], r.local_model, r.variant, r.work))
+    skipped.sort(key=lambda s: (s.engine or "", s.local_model, s.variant))
+    software = new.software.model_copy(
+        update={"engines": {**old.software.engines, **new.software.engines},
+                "torch": new.software.torch or old.software.torch}
+    )  # fmt: skip
     return new.model_copy(
         update={
             "runs": runs,
             "skipped": skipped,
+            "software": software,
             "engine_start_s": new.engine_start_s or old.engine_start_s,
         }
     )

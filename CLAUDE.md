@@ -224,8 +224,8 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   port, HTTP + WebSocket through `net.loopback_client`/`loopback_websocket`, Cancel posts
   `/interrupt`, release posts `/free`; keys and tokens stripped from its environment, HF offline;
   `jit_env`: no C compiler → `TORCH_DISABLE_NATIVE_JIT=1`, else PyTorch 2.14's Triton kernels fail),
-  `provider.py` (`ComfyProvider`, id `comfyui`: catalog entries with `local_model` + `template`
-  run with the installed variant (curated for the tier first); OOM → advice), `fake_server.py`
+  `provider.py` (`ComfyProvider`, id `comfyui`, an engine provider behind `local` (M3.8): builds the
+  bound template as an `EngineRun`, `run_variant`; OOM → advice), `fake_server.py`
   (stand-in ComfyUI for the demo and tests; prompts "force out of memory" / "force engine error";
   `FRAMESTUDIO_FAKE_COMFY_STEP_SECONDS`, `…_LEGACY`, `…_INSTALL_SECONDS`). Routes `/api/engines`,
   `…/{id}/install|start|stop|release`, DELETE; event `engine.updated`. UI:
@@ -267,17 +267,44 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   and RAM, or the error; `skipped` with reasons; errors `scrub`bed of home folders; `merge` keeps
   variants a new run does not cover; `hw-reports/schema.json` rewritten with
   `uv run python -m framestudio.local_models.reports`). `framestudio smoke [--dry-run] [--models]
-[--variants m/v] --data-dir …` (`engines/comfyui/smoke.py`: `matrix` = variants curated for the
-  tier, fresh ComfyUI per variant, default settings `--runs` times then each other video
+[--variants m/v] [--engine] --data-dir …` (`engines/smoke.py`: `matrix` = variants curated for the
+  tier on the engine this machine uses for each, a fresh engine per variant, default settings `--runs` times then each other video
   resolution once; shares `timed_run`/`GpuWatch` with `bench.py`). `local_models/timings.py`
   (`services.timings`; reports + `benchmarks.yaml` + `<data>/hw-reports`, or only
   `FRAMESTUDIO_HW_REPORTS` in tests): the closest measurement (same variant > same machine > same
   tier), per-step time scaled by work^k (k from two sizes, else 1), the rest linearly, steps
   linearly, other tiers by `tier_floors[*].speed`, plus load time when not loaded and engine start
-  when not running. `ComfyProvider.estimate` uses it (a rough rule when nothing was measured);
+  when not running; measurements carry their engine (report schema 2). `engines/local.py`
+  `local_estimate` uses it (a rough rule when nothing was measured);
   `VariantFit` carries `verified_on` and `estimate` (UI `features/local-models/VariantFacts.tsx`:
   `VerifiedBadge`, `TimeChip`; `lib/duration.ts`). `tests/test_reports.py` checks committed reports
   (schema, catalog ids, tier, no home paths, the tier's curated variants all covered).
+- stable-diffusion.cpp (M3.8): `engines/sdcpp/` — `plan.py` (pinned release `master-1104-5dcfa79`,
+  prebuilt zips per OS/backend with GitHub's SHA-256: CPU and Vulkan for Linux and Windows x86-64,
+  Metal for Apple Silicon; Vulkan when there is a GPU, CPU otherwise; Linux builds need glibc 2.43
+  (Ubuntu 26.04), else no build and a note; `server_args`: 127.0.0.1, `--model-dir <data>/models`
+  (the same folders ComfyUI reads), `--backend cpu` without a GPU, auto-fit otherwise),
+  `install.py` (zip through the outbound policy, provider `github`, which now allows
+  `release-assets.githubusercontent.com`; checksum before unpacking; `safe_unzip`; manifest last),
+  `engine.py` (`SdcppEngine` = `services.engines["sdcpp"]`: supervises `sd-server`; a run's workflow
+  is `{load: {recipe, models: {slot: "<folder>/<file>"}}, request: <native img_gen body>}`; loads
+  through `/sdcpp/v1/models/load` only when the selection changed (= model reuse), polls
+  `/sdcpp/v1/jobs/{id}` for "Step n of N", Cancel posts `…/cancel`, release unloads, OOM regex),
+  `provider.py` (`SdcppProvider`, id `sdcpp`: catalog `sdcpp:` block = built-in recipe, folder→slot,
+  sampler/scheduler/CFG/shift like the ComfyUI template; sizes rounded to the recipe's multiple),
+  `fake_server.py` (stand-in; `FRAMESTUDIO_FAKE_SDCPP_STEP_SECONDS`, `…_INSTALL_SECONDS`).
+  Catalog entries for local models use provider `local`: `engines/local.py` `LocalEnginesProvider`
+  picks engine + variant per machine (`options`/`choose`: runnable now, then verified on that engine
+  for the tier in a report, curated, rating, `ENGINE_PREFERENCE` per accelerator in
+  `local_models/__init__.py` (ComfyUI on CUDA/ROCm/MPS, sd.cpp on CPU/Vulkan), larger on a GPU and
+  lighter on the CPU). Variants may have `engine_files` (sd.cpp cannot read ComfyUI's mixed-FP8
+  Qwen3 encoder: it gets the BF16 one); the library downloads `files_here` (the files of the engine
+  `fit.engine_here` picks). `HardwareProfile.cpu` names the processor (CPU-only report ids).
+  Tests: `tests/test_sdcpp.py` (plans, installer with a fake GitHub, engine on the stand-in, goldens
+  `tests/golden/sdcpp/`, router table for cpu/vulkan/apple/cuda), `tests/contracts/test_engine_contract.py`
+  (mock, ComfyUI and sd.cpp stand-ins), contract harness `sdcpp`, `e2e/sdcpp-browser.spec.ts`; the
+  real CPU build with a tiny SDXS checkpoint: `FRAMESTUDIO_REAL_SDCPP=1 uv run pytest
+tests/test_sdcpp_real.py -s` (nightly CI on ubuntu-26.04, ~710 MB).
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

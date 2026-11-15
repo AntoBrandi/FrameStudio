@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from framestudio.api.deps import ServicesDep
 from framestudio.api.engines_api import EngineOut, start_engine_install
 from framestudio.engines.comfyui.engine import ComfyEngine
+from framestudio.engines.sdcpp.engine import SdcppEngine
 from framestudio.hardware import Tier, with_tier
 from framestudio.local_models.library import InstallOut, LibraryError, LibraryModel
 from framestudio.local_models.preflight import Preflight, preflight
@@ -41,9 +42,8 @@ async def setup_recommendations(
 
 # ------------------------------------------------------------ first-run setup (M3.5)
 
-#: Engines FrameStudio can run models on today (llama.cpp arrives with M6.7,
-#: stable-diffusion.cpp with M3.8).
-ENGINES_READY = {"comfyui"}
+#: Engines FrameStudio can run models on today (llama.cpp arrives with M6.7).
+ENGINES_READY = {"comfyui", "sdcpp"}
 
 
 class SetupSelection(BaseModel):
@@ -61,7 +61,8 @@ class SetupApplied(BaseModel):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     installs: list[InstallOut]
-    engine: EngineOut | None
+    #: The local engines the chosen models run on here, installing or installed.
+    engines: list[EngineOut]
     #: Still to download (models and, when it is new, the engine).
     bytes: int
 
@@ -86,11 +87,14 @@ async def setup_apply(body: SetupSelection, services: ServicesDep) -> SetupAppli
             if variant not in catalog.models[choice.model_id].variants:
                 raise HTTPException(422, f"{choice.name} has no variant {variant}.")
             chosen[choice.model_id] = variant
+    needed: dict[str, None] = {}  # ordered set: the engines the choice runs on here
     for model_id, variant_id in chosen.items():
-        engines = set(catalog.models[model_id].variants[variant_id].engines)
-        if not engines & ENGINES_READY:
+        variant = catalog.models[model_id].variants[variant_id]
+        here = services.model_library.engine_for(variant)
+        if here not in ENGINES_READY:
             name = catalog.models[model_id].name
             raise HTTPException(409, f"{name} needs an engine FrameStudio does not run yet.")
+        needed[here] = None
     if not body.accept_licenses:
         accepted = await asyncio.to_thread(services.model_library.accepted_licenses)
         pending = {
@@ -100,13 +104,15 @@ async def setup_apply(body: SetupSelection, services: ServicesDep) -> SetupAppli
         }
         if pending:
             raise HTTPException(409, f"Accept the licenses first: {', '.join(sorted(pending))}.")
-    engine_out: EngineOut | None = None
+    engines_out: list[EngineOut] = []
     to_fetch = 0
-    engine = services.engines.get("comfyui")
-    if chosen and isinstance(engine, ComfyEngine):
-        if not engine.installed and not engine.fake:  # the demo's stand-in fetches nothing
+    for engine_id in needed:
+        engine = services.engines.get(engine_id)
+        if not isinstance(engine, ComfyEngine | SdcppEngine):
+            continue
+        if not engine.installed and not engine.fake:  # the demo's stand-ins fetch nothing
             to_fetch += engine.state().install_bytes or 0
-        engine_out = await start_engine_install(services, engine)
+        engines_out.append(await start_engine_install(services, engine))
     installs = []
     for model_id, variant_id in chosen.items():
         try:
@@ -115,7 +121,7 @@ async def setup_apply(body: SetupSelection, services: ServicesDep) -> SetupAppli
             raise _library_error(exc) from None
         installs.append(out)
         to_fetch += max(0, out.bytes_total - out.bytes_done) if out.status != "installed" else 0
-    return SetupApplied(installs=installs, engine=engine_out, bytes=to_fetch)
+    return SetupApplied(installs=installs, engines=engines_out, bytes=to_fetch)
 
 
 # ------------------------------------------------------------ the library (M3.4)

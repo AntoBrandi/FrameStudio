@@ -35,6 +35,18 @@
           "default": null,
           "title": "Vendor"
         },
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu"
+        },
         "vram_gb": {
           "minimum": 0,
           "title": "Vram Gb",
@@ -119,6 +131,15 @@
       "additionalProperties": false,
       "description": "One variant at one size: ``runs`` generations in a row.",
       "properties": {
+        "engine": {
+          "enum": [
+            "comfyui",
+            "sdcpp",
+            "llamacpp"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
         "model": {
           "title": "Model",
           "type": "string"
@@ -260,6 +281,7 @@
         }
       },
       "required": [
+        "engine",
         "model",
         "local_model",
         "variant",
@@ -277,6 +299,23 @@
     "ReportSkip": {
       "additionalProperties": false,
       "properties": {
+        "engine": {
+          "anyOf": [
+            {
+              "enum": [
+                "comfyui",
+                "sdcpp",
+                "llamacpp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engine"
+        },
         "local_model": {
           "title": "Local Model",
           "type": "string"
@@ -305,25 +344,26 @@
           "title": "Framestudio",
           "type": "string"
         },
-        "engine": {
-          "enum": [
-            "comfyui",
-            "sdcpp",
-            "llamacpp"
-          ],
-          "title": "Engine",
-          "type": "string"
-        },
-        "engine_version": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Engine Version"
+        "engines": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyNames": {
+            "enum": [
+              "comfyui",
+              "sdcpp",
+              "llamacpp"
+            ]
+          },
+          "title": "Engines",
+          "type": "object"
         },
         "torch": {
           "anyOf": [
@@ -344,8 +384,7 @@
       },
       "required": [
         "framestudio",
-        "engine",
-        "engine_version",
+        "engines",
         "python"
       ],
       "title": "ReportSoftware",
@@ -355,8 +394,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 1,
-      "default": 1,
+      "const": 2,
+      "default": 2,
       "title": "Schema Version",
       "type": "integer"
     },

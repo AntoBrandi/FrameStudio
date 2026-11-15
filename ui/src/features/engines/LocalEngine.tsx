@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 export type EngineOut = Schemas["EngineOut"];
 /** What the event stream sends: the engine without its install plan. */
-export type EngineState = Omit<EngineOut, "plan" | "plan_note">;
+export type EngineState = Omit<EngineOut, "plan" | "plan_note" | "installable">;
 export const ENGINES_KEY = ["get", "/api/engines"] as const;
 
 /** An engine update from the event stream (EngineState, without the install
@@ -150,7 +150,12 @@ function EngineCard({ engine }: { engine: EngineOut }) {
           data-testid="engine-confirm"
         >
           <p className="font-medium">{t("engine.confirmTitle")}</p>
-          <p className="text-muted">{t("engine.confirmBody", { size: size ?? "?", plan: engine.plan })}</p>
+          <p className="text-muted">
+            {t(engine.id === "sdcpp" ? "engine.confirmBodySdcpp" : "engine.confirmBody", {
+              size: size ?? "?",
+              plan: engine.plan,
+            })}
+          </p>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -196,7 +201,7 @@ function EngineCard({ engine }: { engine: EngineOut }) {
 
       {confirm === null ? (
         <div className="flex flex-wrap gap-2">
-          {!installed && !installing ? (
+          {!installed && !installing && engine.installable ? (
             <Button size="sm" variant="primary" onClick={() => setConfirm("install")} data-testid="engine-install">
               <Download />
               {size ? t("engine.installSize", { size }) : t("engine.install")}

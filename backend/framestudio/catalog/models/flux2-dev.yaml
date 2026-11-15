@@ -3,7 +3,7 @@
 id: flux2-dev
 name: FLUX.2 dev (local)
 description: The highest-quality local stills, for large GPUs. Needs the local engine and a downloaded variant; its license does not allow commercial use of the model.
-provider: comfyui
+provider: local
 runtime: local
 modes: [image]
 capabilities: [text_to_image]

@@ -17,8 +17,8 @@ from framestudio.engines.comfyui.binding import (
     video_size_for,
 )
 from framestudio.engines.comfyui.engine import ComfyEngine, OutOfMemory
+from framestudio.engines.local import local_estimate, oom_advice
 from framestudio.local_models.fit import RANK, rate, rated_profile
-from framestudio.local_models.timings import shape_for
 from framestudio.providers.base import Estimate, GenerationOutput, GenerationRequest, ProviderError
 
 if TYPE_CHECKING:
@@ -101,35 +101,14 @@ class ComfyProvider:
             return False, "Download this model in Settings › Models."
         return True, None
 
+    def supports(self, spec: ModelSpec) -> bool:
+        return spec.local_model is not None and spec.template is not None
+
     async def estimate(
         self, spec: ModelSpec, request: GenerationRequest, batch: int = 1
     ) -> Estimate:
-        """Measured timings for this machine (M3.7: the hardware reports and
-        the format benchmark), with the model's load time when the engine
-        does not hold it; a rough rule when nothing of the model was measured."""
-        shape = shape_for(spec, request.mode, request.params)
         variant = self._installed_variant(spec) or self._curated_variant(spec)
-        if spec.local_model and variant:
-            state = self.engine.state()
-            measured = self._services.timings.estimate(
-                spec.local_model,
-                variant,
-                shape,
-                self._services.hardware.profile(),
-                count=batch,
-                loaded=state.loaded == f"{spec.local_model}/{variant}",
-                running=state.status == "running",
-            )
-            if measured is not None:
-                return Estimate(cost_usd=None, seconds=measured.seconds, notes=measured.note)
-        # 2.5 s a step at 1024² (or at 480p and 49 frames), the 6 GB laptop's order.
-        reference = 832 * 480 * 49 if shape.mode == "video" else 1024 * 1024
-        per_step = 2.5 * shape.work / reference
-        return Estimate(
-            cost_usd=None,
-            seconds=round(shape.steps * per_step * batch, 1),
-            notes="A rough guess: this model has not been measured yet.",
-        )
+        return await local_estimate(self._services, spec, request, batch, self.id, variant)
 
     def _curated_variant(self, spec: ModelSpec) -> str | None:
         """The variant setup would download for this tier."""
@@ -185,6 +164,22 @@ class ComfyProvider:
 
     # ------------------------------------------------------------ running
 
+    def build(
+        self,
+        spec: ModelSpec,
+        variant_id: str,
+        request: GenerationRequest,
+        prefix: str,
+        start_image: str | None = None,
+    ) -> EngineRun:
+        """ComfyUI's job for ``request``: the template bound to its values."""
+        assert spec.template is not None
+        values = self.values(spec, variant_id, request, prefix, start_image)
+        workflow = bind(spec.template, values, tiled_vae=self.engine.launch_plan().tiled_vae)
+        return EngineRun(
+            workflow=workflow, model=f"{spec.local_model}/{variant_id}", output_prefix=prefix
+        )
+
     async def generate(self, request: GenerationRequest, ctx: JobContext) -> list[GenerationOutput]:
         spec = self._services.catalog.get(request.model)
         if spec is None or spec.template is None:
@@ -199,21 +194,17 @@ class ComfyProvider:
                 provider=self.id,
                 code="not_installed",
             )
-        plan = self.engine.launch_plan()
+        return await self.run_variant(spec, variant_id, request, ctx)
+
+    async def run_variant(
+        self, spec: ModelSpec, variant_id: str, request: GenerationRequest, ctx: JobContext
+    ) -> list[GenerationOutput]:
         prefix = f"framestudio/{ctx.job_id}"
         start = self.engine.stage_input(request.start_frame, f"fs-{ctx.job_id}-start")
         try:
-            values = self.values(spec, variant_id, request, prefix, start)
-            workflow = bind(spec.template, values, tiled_vae=plan.tiled_vae)
+            job = self.build(spec, variant_id, request, prefix, start)
             await self._services.gpu.claim(self.id)
-            result = await self.engine.run(
-                EngineRun(
-                    workflow=workflow,
-                    model=f"{spec.local_model}/{variant_id}",
-                    output_prefix=prefix,
-                ),
-                ctx,
-            )
+            result = await self.engine.run(job, ctx)
         except OutOfMemory as exc:
             raise ProviderError(
                 "unavailable",
@@ -228,35 +219,5 @@ class ComfyProvider:
         return result.outputs
 
     def oom_advice(self, spec: ModelSpec, variant_id: str) -> str:
-        """What to try after running out of GPU memory: a smaller variant
-        that suits this machine, installed or not, else freeing the GPU."""
-        catalog = self._services.local_catalog
-        assert spec.local_model is not None
-        model = catalog.models[spec.local_model]
-        current = model.variants[variant_id]
-        rated = rated_profile(self._services.hardware.profile(), catalog)
-        smaller = sorted(
-            (
-                (vid, v)
-                for vid, v in model.variants.items()
-                if v.vram_gb < current.vram_gb and rate(v, rated).rating in ("fits", "offload")
-            ),
-            key=lambda item: -item[1].vram_gb,
-        )
-        head = f"Out of GPU memory running {model.name} ({current.label})."
-        if smaller:
-            vid, variant = smaller[0]
-            installed = any(
-                i.model_id == spec.local_model and i.variant_id == vid and i.status == "installed"
-                for i in self._services.model_library.installs()
-            )
-            where = (
-                "it is installed; remove this one or pick it"
-                if installed
-                else "download it in Settings › Models"
-            )
-            return (
-                f"{head} Try {variant.label}, which suits this GPU ({where}), "
-                "or close other apps using the GPU."
-            )
-        return f"{head} Close other apps using the GPU, or choose a smaller picture size."
+        """What to try after running out of GPU memory."""
+        return oom_advice(self._services, spec, variant_id)

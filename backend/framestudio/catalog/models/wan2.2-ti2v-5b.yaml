@@ -4,7 +4,7 @@
 id: wan2.2-ti2v-5b
 name: Wan 2.2 5B (local)
 description: Draft clips from text or a start picture, on this machine; finish the shot with a hosted model. Needs the local engine and a downloaded variant.
-provider: comfyui
+provider: local
 runtime: local
 modes: [video]
 capabilities: [text_to_video, image_to_video]

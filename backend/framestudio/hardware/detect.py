@@ -217,6 +217,29 @@ def windows_gpus() -> list[GPU]:  # pragma: no cover - Windows only
 # ------------------------------------------------------------ the rest
 
 
+def cpu_name(runner: Runner | None = None) -> str:
+    """The processor's name ("AMD Ryzen 7 5800H with Radeon Graphics"), or ""."""
+    try:
+        if sys.platform.startswith("linux"):
+            for line in Path("/proc/cpuinfo").read_text(errors="replace").splitlines():
+                if line.lower().startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+        elif sys.platform == "darwin" and runner is not None:
+            code, out = runner(["sysctl", "-n", "machdep.cpu.brand_string"])
+            return out.strip() if code == 0 else ""
+        elif os.name == "nt":
+            import winreg  # type: ignore[import-not-found,unused-ignore]
+
+            with winreg.OpenKey(  # type: ignore[attr-defined,unused-ignore]
+                winreg.HKEY_LOCAL_MACHINE,  # type: ignore[attr-defined,unused-ignore]
+                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            ) as key:
+                return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()  # type: ignore[attr-defined,unused-ignore]
+    except Exception:
+        return ""
+    return platform.processor() or ""
+
+
 def ram_gb() -> float:
     try:
         if sys.platform.startswith("linux"):
@@ -366,6 +389,7 @@ def detect(data_dir: Path, runner: Runner = run) -> HardwareProfile:
         os=os_name,  # type: ignore[arg-type]
         os_version=os_version,
         arch=arch,
+        cpu=cpu_name(runner),
         wsl=is_wsl(),
         notes=notes,
         detected_tier="cpu",

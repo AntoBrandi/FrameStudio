@@ -1,0 +1,30 @@
+{
+  "load": {
+    "recipe": "z-image-turbo",
+    "models": {
+      "diffusion_model": "diffusion_models/z-image-turbo-Q4_K_M.gguf",
+      "llm": "text_encoders/qwen_3_4b.safetensors",
+      "vae": "vae/ae.safetensors"
+    }
+  },
+  "request": {
+    "prompt": "a lighthouse at dusk",
+    "negative_prompt": "",
+    "width": 1344,
+    "height": 768,
+    "seed": 42,
+    "batch_count": 1,
+    "sample_params": {
+      "sample_steps": 8,
+      "sample_method": "res_multistep",
+      "guidance": {
+        "txt_cfg": 1.0
+      },
+      "scheduler": "simple",
+      "flow_shift": 3.0
+    },
+    "embed_image_metadata": false,
+    "preview": "none",
+    "output_format": "png"
+  }
+}

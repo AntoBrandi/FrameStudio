@@ -162,6 +162,14 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   asked for, including the model's load and the engine's start when needed. On the RTX 3060
   Laptop, Wan 2.2's time per step grows 2.8× from 480p to 720p for 2.3× the pixels (a 2-second
   clip: 2 minutes at 480p, 5.6 at 720p); tiers without a report get times scaled from one that has.
+- **stable-diffusion.cpp** (M3.8): a second local engine for the machines ComfyUI suits least:
+  CPU-only computers, AMD and Intel GPUs through Vulkan, and Apple Silicon if it proves faster
+  there. Settings › Machine installs the pinned prebuilt build for the machine (a few tens of MB
+  from GitHub, checked against its checksum); it reads the same model folders as ComfyUI. The
+  composer is unchanged: "Z-Image Turbo (local)", FLUX.2 klein and SDXL run on whichever engine
+  suits the machine, and a hardware report that verified a variant on one engine for the tier
+  decides. On the RTX 3060 Laptop used as a CPU-only machine (Ryzen 7 5800H), FLUX.2 klein made a
+  1024×1024 still in under 8 minutes on the CPU alone.
 - **First-run setup** (M3.5): a fresh installation opens a short wizard: what stays private, what
   this machine can run (with fixes for what holds it back), local, hosted or both, the model packs
   for its tier (sizes, licenses, a variant per model), provider keys, background downloads and a

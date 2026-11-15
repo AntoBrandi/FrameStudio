@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from framestudio.paths import DataPaths
 
 Basis = Literal["this_machine", "this_tier", "other_tier", "other_variant"]
+ENGINE_NAMES = {"comfyui": "ComfyUI", "sdcpp": "stable-diffusion.cpp"}
 #: The per-step exponent of work is kept within these bounds (noise between
 #: two sizes must not turn into an absurd extrapolation).
 EXPONENT = (0.7, 2.0)
@@ -90,6 +91,8 @@ def default_shape(spec: ModelSpec) -> Shape:
 class Measurement:
     #: The report id (or the benchmark's machine key).
     source: str
+    #: The engine that ran it (M3.8).
+    engine: str
     gpu: str | None
     tier: Tier
     local_model: str
@@ -137,6 +140,8 @@ class VerifiedOn(BaseModel):
     model_config = _ALWAYS
 
     report: str
+    #: The engine it ran on (M3.8).
+    engine: str
     gpu: str | None
     tier: Tier
     date: str
@@ -157,7 +162,7 @@ def _short_gpu(name: str | None) -> str:
         return "the CPU"
     for prefix in ("NVIDIA GeForce ", "NVIDIA ", "AMD "):
         name = name.removeprefix(prefix)
-    return name.removesuffix(" GPU")
+    return name.split(" with ")[0].removesuffix(" GPU")
 
 
 def _exponent(rows: list[Measurement]) -> float:
@@ -206,7 +211,8 @@ class Timings:
                 rows.append(
                     Measurement(
                         report.id,
-                        report.machine.gpu,
+                        run.engine,
+                        report.machine.gpu or report.machine.cpu,
                         report.machine.tier,
                         run.local_model,
                         run.variant,
@@ -242,22 +248,26 @@ class Timings:
     # ------------------------------------------------------------ reading
 
     def verified(self, local_model: str, variant: str, tier: Tier) -> list[VerifiedOn]:
-        """The reports in which ``variant`` ran, this machine's tier first."""
+        """The reports in which ``variant`` ran, per engine, this machine's tier first."""
         seen = [
             VerifiedOn(
                 report=r.id,
-                gpu=r.machine.gpu,
+                engine=engine,
+                gpu=r.machine.gpu or r.machine.cpu,
                 tier=r.machine.tier,
                 date=r.date,
                 here=r.machine.tier == tier,
             )
             for r in self.reports
-            if any(
-                run.ok and (run.local_model, run.variant) == (local_model, variant)
-                for run in r.runs
+            for engine in sorted(
+                {
+                    run.engine
+                    for run in r.runs
+                    if run.ok and (run.local_model, run.variant) == (local_model, variant)
+                }
             )
         ]
-        return sorted(seen, key=lambda v: (not v.here, v.report))
+        return sorted(seen, key=lambda v: (not v.here, v.report, v.engine))
 
     def for_variant(
         self, local_model: str, variant: str, profile: HardwareProfile
@@ -278,6 +288,7 @@ class Timings:
         count: int = 1,
         loaded: bool = True,
         running: bool = True,
+        engine: str | None = None,
     ) -> TimeEstimate | None:
         """Seconds for ``count`` generations of ``shape`` with ``variant``
         here, or None when nothing of the model was measured in that mode."""
@@ -291,9 +302,10 @@ class Timings:
         gpu = profile.gpu.name if profile.gpu else None
         tier = profile.tier
 
-        def closeness(m: Measurement) -> tuple[bool, bool, bool]:
+        def closeness(m: Measurement) -> tuple[bool, bool, bool, bool]:
             same_machine = m.tier == tier and m.gpu == gpu
-            return (m.variant != variant, not same_machine, m.tier != tier)
+            other_engine = engine is not None and m.engine != engine
+            return (other_engine, m.variant != variant, not same_machine, m.tier != tier)
 
         best = min(closeness(m) for m in pool)
         group = [m for m in pool if closeness(m) == best]
@@ -322,17 +334,17 @@ class Timings:
         if not running:
             seconds += self._start(base.source)
 
-        if not best[0] and not best[1]:
+        if not best[1] and not best[2]:
             basis: Basis = "this_machine"
             note = "Measured on this machine."
-        elif best[0]:
+        elif best[1]:
             basis = "other_variant"
             label = self.catalog.models[local_model].variants[base.variant].label
             note = (
                 f"Measured with {label} on {_short_gpu(base.gpu)}; this format may be faster "
                 "or slower."
             )
-        elif not best[2]:
+        elif not best[3]:
             basis = "this_tier"
             note = f"Measured on {_short_gpu(base.gpu)} ({tier_label(base.tier)})."
         else:
@@ -341,6 +353,9 @@ class Timings:
                 f"Scaled from {_short_gpu(base.gpu)} ({tier_label(base.tier)}) until this tier "
                 "has a report."
             )
+        if best[0]:
+            other = ENGINE_NAMES.get(base.engine, base.engine)
+            note += f" That was with {other}; this engine may differ."
         if not running:
             note += " Includes starting the local engine and loading the model."
         elif not loaded:
@@ -350,7 +365,7 @@ class Timings:
             basis=basis,
             measured_on=base.gpu,
             measured_tier=base.tier,
-            measured_variant=base.variant if best[0] else None,
+            measured_variant=base.variant if best[1] else None,
             width=shape.width,
             height=shape.height,
             frames=shape.frames,
@@ -382,6 +397,7 @@ def benchmark_rows(models: Catalog, path: Path) -> Iterable[Measurement]:
                     continue
                 yield Measurement(
                     key,
+                    "comfyui",
                     info.get("gpu"),
                     info["tier"],
                     spec.local_model,

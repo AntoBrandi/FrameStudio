@@ -1,0 +1,27 @@
+{
+  "load": {
+    "recipe": "sdxl-checkpoint",
+    "models": {
+      "model": "checkpoints/sd_xl_base_1.0.safetensors"
+    }
+  },
+  "request": {
+    "prompt": "a lighthouse at dusk",
+    "negative_prompt": "text, watermark, blurry, low quality, deformed",
+    "width": 1152,
+    "height": 832,
+    "seed": 42,
+    "batch_count": 1,
+    "sample_params": {
+      "sample_steps": 25,
+      "sample_method": "dpm++2m",
+      "guidance": {
+        "txt_cfg": 7.0
+      },
+      "scheduler": "karras"
+    },
+    "embed_image_metadata": false,
+    "preview": "none",
+    "output_format": "png"
+  }
+}

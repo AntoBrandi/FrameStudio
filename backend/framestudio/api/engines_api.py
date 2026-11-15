@@ -10,53 +10,73 @@ from fastapi import APIRouter, HTTPException, status
 from framestudio.api.deps import ServicesDep
 from framestudio.engines.base import EngineState
 from framestudio.engines.comfyui.engine import ComfyEngine
-from framestudio.engines.comfyui.plan import install_plan
 from framestudio.engines.jobs import EngineInstallJob
+from framestudio.engines.sdcpp.engine import SdcppEngine
 from framestudio.providers.base import ProviderError
 
 router = APIRouter(prefix="/api", tags=["engines"])
 HEADROOM = 2 * 1024**3
+#: The engines with an installer (the mock engine has none).
+LocalEngine = ComfyEngine | SdcppEngine
 
 
 class EngineOut(EngineState):
     #: What an install would bring on this machine, and its estimated size.
     plan: str
     plan_note: str | None
+    #: An install can bring something on this machine (a build exists for it).
+    installable: bool
 
 
-def _out(services: ServicesDep, engine: ComfyEngine) -> EngineOut:
-    plan = install_plan(services.hardware.profile())
-    return EngineOut(**engine.state().model_dump(), plan=plan.describe(), plan_note=plan.note)
+def _out(services: ServicesDep, engine: LocalEngine) -> EngineOut:
+    plan = engine.plan()
+    installable = getattr(plan, "build", True) is not None
+    return EngineOut(
+        **engine.state().model_dump(),
+        plan=plan.describe(),
+        plan_note=plan.note,
+        installable=installable,
+    )
 
 
-def _engine(services: ServicesDep, engine_id: str) -> ComfyEngine:
+def _engine(services: ServicesDep, engine_id: str) -> LocalEngine:
     engine = services.engines.get(engine_id)
-    if not isinstance(engine, ComfyEngine):
+    if not isinstance(engine, ComfyEngine | SdcppEngine):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such engine.")
     return engine
 
 
 @router.get("/engines")
 def engines(services: ServicesDep) -> list[EngineOut]:
-    return [_out(services, e) for e in services.engines.values() if isinstance(e, ComfyEngine)]
+    """The local engines: ComfyUI, then stable-diffusion.cpp (M3.8)."""
+    return [
+        _out(services, e)
+        for e in services.engines.values()
+        if isinstance(e, ComfyEngine | SdcppEngine)
+    ]
 
 
-async def start_engine_install(services: ServicesDep, engine: ComfyEngine) -> EngineOut:
-    """Queue the engine's install (once): several GB from GitHub, PyPI and
-    PyTorch's index, only when the person asks. 507 without the room, 409
-    when GitHub is switched off."""
+async def start_engine_install(services: ServicesDep, engine: LocalEngine) -> EngineOut:
+    """Queue the engine's install (once), only when the person asks: ComfyUI
+    is several GB from GitHub, PyPI and PyTorch's index; stable-diffusion.cpp
+    a prebuilt archive of tens of MB from GitHub. 507 without the room, 409
+    when GitHub is switched off or no build exists for this machine."""
     if engine.installed or engine.install_job_id:
         current = engine.install_job_id and await services.jobs.get(engine.install_job_id)
         if engine.installed or (current and current.state in ("queued", "running")):
             return _out(services, engine)
+    plan = engine.plan()
+    if getattr(plan, "build", True) is None:
+        raise HTTPException(409, plan.note or f"{engine.name} has no build for this machine.")
     if not engine.fake:
-        need = install_plan(services.hardware.profile()).estimated_bytes + HEADROOM
+        need = plan.estimated_bytes + HEADROOM
         engine.paths.root.mkdir(parents=True, exist_ok=True)
         free = shutil.disk_usage(engine.paths.root).free
         if need > free:
             raise HTTPException(
                 507,
-                f"Installing ComfyUI needs about {need / 1e9:.1f} GB free; {free / 1e9:.1f} GB is.",
+                f"Installing {engine.name} needs about {need / 1e9:.1f} GB free; "
+                f"{free / 1e9:.1f} GB is.",
             )
         try:
             await asyncio.to_thread(services.connections.allow_download, "github")
@@ -73,7 +93,8 @@ async def start_engine_install(services: ServicesDep, engine: ComfyEngine) -> En
 @router.post("/engines/{engine_id}/install", status_code=status.HTTP_202_ACCEPTED,
              responses={404: {}, 409: {}, 507: {}})  # fmt: skip
 async def install_engine(engine_id: str, services: ServicesDep) -> EngineOut:
-    """Install the engine (ComfyUI and PyTorch for this GPU) as a job."""
+    """Install the engine (ComfyUI with PyTorch for this GPU, or the
+    stable-diffusion.cpp build for this machine) as a job."""
     return await start_engine_install(services, _engine(services, engine_id))
 
 

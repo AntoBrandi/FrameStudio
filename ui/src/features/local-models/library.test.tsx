@@ -137,6 +137,7 @@ describe("model library", () => {
         verified_on: [
           {
             report: "rtx-3060-laptop-gpu-6gb",
+            engine: "comfyui",
             gpu: "NVIDIA GeForce RTX 3060 Laptop GPU",
             tier: "6gb",
             date: "2026-11-15",

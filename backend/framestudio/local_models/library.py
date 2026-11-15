@@ -37,6 +37,7 @@ from framestudio.local_models.download import (
     resolve_url,
     sha256_of,
 )
+from framestudio.local_models.fit import engine_here, rated_profile
 from framestudio.local_models.recommend import ModelChoice, all_models
 
 if TYPE_CHECKING:
@@ -136,6 +137,20 @@ class ModelLibrary:
             raise LibraryError(404, f"No local model {model_id}/{variant_id}.")
         return model.variants[variant_id]
 
+    def engine_for(self, variant: Variant) -> str | None:
+        """The engine this machine runs ``variant`` with (M3.8)."""
+        profile = rated_profile(self._services.hardware.profile(), self.catalog)
+        return engine_here(variant, profile)
+
+    def files_here(self, variant: Variant) -> list[str]:
+        """The files this machine needs for ``variant``: those of its engine."""
+        return variant.files_for(self.engine_for(variant))
+
+    def ready_for(self, model_id: str, variant_id: str, engine: str, present: set[str]) -> bool:
+        """``engine`` has every file it needs for the variant on disk."""
+        variant = self._variant(model_id, variant_id)
+        return all(f in present for f in variant.files_for(engine))
+
     def installs(self) -> list[InstallOut]:
         with self._services.db.session() as session:
             rows = session.scalars(select(ModelInstall).order_by(ModelInstall.created_at)).all()
@@ -224,8 +239,9 @@ class ModelLibrary:
                         f"({license_.url or 'see the model card'}).",
                     )
             present = await asyncio.to_thread(self.present)
-            total = self.catalog.variant_bytes(variant)
-            done = await asyncio.to_thread(self._done_bytes, variant.files, present)
+            files = self.files_here(variant)
+            total = sum(self.catalog.files[f].bytes for f in files)
+            done = await asyncio.to_thread(self._done_bytes, files, present)
             await asyncio.to_thread(self._check_room, total - done)
             try:
                 await asyncio.to_thread(self._services.connections.allow_download, "huggingface")
@@ -348,13 +364,13 @@ class ModelLibrary:
             row = session.get(ModelInstall, install_id)
             if row is None:
                 return
-            mine = set(self._variant(row.model_id, row.variant_id).files)
+            mine = self._variant(row.model_id, row.variant_id).all_files
             others = {
                 f
                 for other in session.scalars(
                     select(ModelInstall).where(ModelInstall.id != install_id)
                 )
-                for f in self._variant(other.model_id, other.variant_id).files
+                for f in self._variant(other.model_id, other.variant_id).all_files
             }
             session.delete(row)
             for file_id in mine - others:
@@ -403,7 +419,7 @@ class ModelLibrary:
                 row.error_code = row.error_message = None
             if job.state in ("cancelled", "interrupted"):
                 row.bytes_done = self._done_bytes(
-                    self._variant(row.model_id, row.variant_id).files, self.present()
+                    self.files_here(self._variant(row.model_id, row.variant_id)), self.present()
                 )
             out = _out(row)
         self._publish(out)
@@ -412,10 +428,11 @@ class ModelLibrary:
         install_id = ctx.payload["install_id"]
         current = await asyncio.to_thread(self.install, install_id)
         variant = self._variant(current.model_id, current.variant_id)
+        files = self.files_here(variant)
         present = await asyncio.to_thread(self.present)
-        missing = [f for f in variant.files if f not in present]
-        total = self.catalog.variant_bytes(variant)
-        done = await asyncio.to_thread(self._done_bytes, variant.files, present)
+        missing = [f for f in files if f not in present]
+        total = sum(self.catalog.files[f].bytes for f in files)
+        done = await asyncio.to_thread(self._done_bytes, files, present)
         try:
             await asyncio.to_thread(self._check_room, total - done)
         except LibraryError as exc:
@@ -455,7 +472,7 @@ class ModelLibrary:
                     await asyncio.to_thread(self._save_progress, install_id, progress["done"])
                     raise JobError(exc.code, exc.message) from None
                 await asyncio.to_thread(self._record_file, file_id)
-        return {"install_id": install_id, "files": len(variant.files)}
+        return {"install_id": install_id, "files": len(files)}
 
     def _save_progress(self, install_id: str, done: int) -> None:
         with self._services.db.session() as session:
@@ -481,8 +498,9 @@ class ModelLibrary:
         install_id = ctx.payload["install_id"]
         current = await asyncio.to_thread(self.install, install_id)
         variant = self._variant(current.model_id, current.variant_id)
+        files = self.files_here(variant)
         bad = []
-        for index, file_id in enumerate(variant.files):
+        for index, file_id in enumerate(files):
             entry = self.catalog.files[file_id]
             path = self.path(file_id)
             ok = path.is_file() and path.stat().st_size == entry.bytes
@@ -490,14 +508,14 @@ class ModelLibrary:
             if not ok:
                 bad.append(file_id)
                 await asyncio.to_thread(self._forget_file, file_id)
-            ctx.progress((index + 1) / len(variant.files), "Checking files")
+            ctx.progress((index + 1) / len(files), "Checking files")
         if bad:
             names = ", ".join(PurePosixPath(self.names[f]).name for f in bad)
             raise JobError(
                 "changed",
                 f"Files changed or missing on disk ({names}); resume to download them again.",
             )
-        return {"install_id": install_id, "verified": len(variant.files)}
+        return {"install_id": install_id, "verified": len(files)}
 
     def _forget_file(self, file_id: str) -> None:
         with self._services.db.session() as session:

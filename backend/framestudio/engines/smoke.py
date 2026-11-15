@@ -1,14 +1,16 @@
-"""Smoke matrix (plan step M3.7): every variant curated for this machine's
-tier, run on its real ComfyUI, recorded as the machine's hardware report.
+"""Smoke matrix (plan steps M3.7, M3.8): every variant curated for this
+machine's tier, run on the engine this machine runs it with (ComfyUI or
+stable-diffusion.cpp, or the one ``--engine`` names), recorded as the
+machine's hardware report.
 
-Each variant gets a fresh ComfyUI (its start is timed) and runs the model's
+Each variant gets a fresh engine (its start is timed) and runs the model's
 default settings ``runs`` times (the first loads the model); a video model
 then runs once at each of its other resolutions, which shows how the time
 per step grows with the size. Recorded per size: wall times, seconds per
-step, peak GPU memory (nvidia-smi) and peak RAM of the ComfyUI process (the
+step, peak GPU memory (nvidia-smi) and peak RAM of the engine's process (the
 high-water mark is reset between sizes), or the error. Curated variants that
-cannot run (another engine, no workflow yet, not downloaded) are listed with
-the reason. ``local_models/reports.py`` describes the report.
+cannot run (no engine, no workflow or recipe yet, not downloaded) are listed
+with the reason. ``local_models/reports.py`` describes the report.
 
     uv run framestudio smoke --data-dir ../.data            # this tier's matrix
     uv run framestudio smoke --dry-run --data-dir ../.data  # what would run
@@ -39,13 +41,18 @@ from framestudio.local_models.timings import shape_for
 from framestudio.providers.base import GenerationRequest, ProviderError
 
 if TYPE_CHECKING:
-    from framestudio.engines.comfyui.engine import ComfyEngine
-    from framestudio.engines.comfyui.provider import ComfyProvider
+    from framestudio.engines.local import EngineProvider
     from framestudio.services import Services
 
 #: The request settings a report keeps.
 KEPT = ("aspect", "resolution", "duration", "steps")
-ENGINE_NAMES = {"sdcpp": "stable-diffusion.cpp", "llamacpp": "llama.cpp"}
+ENGINE_NAMES = {
+    "comfyui": "ComfyUI",
+    "sdcpp": "stable-diffusion.cpp",
+    "llamacpp": "llama.cpp",
+}
+#: Engines FrameStudio runs catalog models on (llama.cpp arrives with M6.7).
+RUNNABLE = ("comfyui", "sdcpp")
 
 
 @dataclass
@@ -53,16 +60,22 @@ class Planned:
     local_model: str
     variant: str
     spec: ModelSpec | None
+    #: The engine it runs (or would run) on; None when no engine can.
+    engine: str | None = None
     #: Why it is not run (None: it runs).
     skip: str | None = None
 
 
 def matrix(
-    services: Services, only: list[str] | None = None, variants: list[str] | None = None
+    services: Services,
+    only: list[str] | None = None,
+    variants: list[str] | None = None,
+    engine: str | None = None,
 ) -> list[Planned]:
     """What the smoke run covers here: every variant curated for this tier
     (of the ``only`` models, local or catalog ids), or exactly ``variants``
-    (``model/variant``)."""
+    (``model/variant``), each on the engine this machine runs it with, or on
+    ``engine``."""
     catalog = services.local_catalog
     tier = services.hardware.profile().tier
     installed = {
@@ -70,9 +83,10 @@ def matrix(
         for i in services.model_library.installs()
         if i.status == "installed"
     }
+    present = services.model_library.present()
     specs: dict[str, ModelSpec] = {}
     for spec in services.catalog.all():
-        if spec.local_model and spec.template:
+        if spec.local_model and (spec.template or spec.sdcpp):
             specs.setdefault(spec.local_model, spec)
     wanted = {tuple(v.split("/", 1)) for v in variants or []}
     plan = []
@@ -86,14 +100,28 @@ def matrix(
                     continue
             elif tier not in variant.curated_on or model.kind == "test":
                 continue
-            item = Planned(model_id, variant_id, spec)
-            if "comfyui" not in variant.engines:
+            chosen = engine or services.model_library.engine_for(variant)
+            item = Planned(model_id, variant_id, spec, chosen if chosen in RUNNABLE else None)
+            provider = services.providers.get(chosen or "")
+            if item.engine is None:
                 names = ", ".join(ENGINE_NAMES.get(e, e) for e in variant.engines)
                 item.skip = f"Runs on {names}, which FrameStudio does not run yet."
-            elif spec is None:
-                item.skip = "No local workflow for it yet."
-            elif (model_id, variant_id) not in installed:
+            elif item.engine not in variant.engines:
+                item.skip = f"{ENGINE_NAMES[item.engine]} does not run this variant."
+            elif spec is None or provider is None or not provider.supports(spec):  # type: ignore[attr-defined]
+                item.skip = (
+                    "No local workflow for it yet."
+                    if spec is None
+                    else f"No {ENGINE_NAMES[item.engine]} recipe for it yet."
+                )
+                if spec is None:
+                    item.engine = None
+            elif (model_id, variant_id) not in installed or not all(
+                f in present for f in variant.files_for(item.engine)
+            ):
                 item.skip = "Not downloaded on this machine."
+            elif not services.engines[item.engine].installed:  # type: ignore[attr-defined]
+                item.skip = f"{ENGINE_NAMES[item.engine]} is not installed."
             plan.append(item)
     return plan
 
@@ -113,16 +141,16 @@ def sizes(spec: ModelSpec) -> list[dict[str, Any]]:
 
 async def smoke_variant(
     services: Services,
-    engine: ComfyEngine,
-    provider: ComfyProvider,
+    provider: EngineProvider,
     item: Planned,
     runs: int,
     out_dir: Path,
     say: Callable[[str], None],
 ) -> tuple[list[ReportRun], float]:
-    """Every size of one variant in one fresh ComfyUI; the seconds it took to start."""
+    """Every size of one variant in one fresh engine; the seconds it took to start."""
     spec = item.spec
-    assert spec is not None
+    engine = provider.engine
+    assert spec is not None and item.engine is not None
     mode = cast(Literal["image", "video"], spec.modes[0])
     await engine.stop()
     began = time.monotonic()
@@ -149,13 +177,12 @@ async def smoke_variant(
                         model=spec.id,
                     )
                     prefix = f"framestudio/smoke/{spec.id}-{item.variant}-{index}-{n}"
-                    timed = await timed_run(
-                        services, engine, provider, spec, item.variant, request, prefix
-                    )
+                    timed = await timed_run(services, provider, spec, item.variant, request, prefix)
                     times.append(timed.seconds)
                     if timed.step_s is not None:
                         steps.append(timed.step_s)
-                    target = out_dir / spec.id / f"{item.variant}-{index}-{n}{timed.output.suffix}"
+                    name = f"{item.variant}-{index}-{n}{timed.output.suffix}"
+                    target = out_dir / item.engine / spec.id / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(timed.output), target)
                     what = f"{item.variant} {_size(params)}"
@@ -167,6 +194,7 @@ async def smoke_variant(
             first = index == 0
             rows.append(
                 ReportRun(
+                    engine=item.engine,  # type: ignore[arg-type]
                     model=spec.id,
                     local_model=item.local_model,
                     variant=item.variant,
@@ -211,32 +239,40 @@ async def smoke(
     say: Callable[[str], None] | None = None,
 ) -> HwReport:
     """Run ``plan`` and return this machine's report (not yet saved)."""
-    from framestudio.engines.comfyui.engine import ComfyEngine
-    from framestudio.engines.comfyui.provider import ComfyProvider
-
     say = say or (lambda message: print(message, flush=True))
-    engine = services.engines["comfyui"]
-    assert isinstance(engine, ComfyEngine)
-    provider = ComfyProvider(services, engine)
     rows: list[ReportRun] = []
     skipped: list[ReportSkip] = []
     starts: list[float] = []
+    used: set[str] = set()
     for item in plan:
         if item.skip is not None:
             say(f"{item.local_model} / {item.variant}: skipped ({item.skip})")
-            skipped.append(ReportSkip(local_model=item.local_model, variant=item.variant,
-                                      reason=item.skip))  # fmt: skip
+            skipped.append(
+                ReportSkip(
+                    engine=item.engine,
+                    local_model=item.local_model,  # type: ignore[arg-type]
+                    variant=item.variant,
+                    reason=item.skip,
+                )
+            )
             continue
-        say(f"{item.local_model} / {item.variant}")
-        runs_of_item, started = await smoke_variant(
-            services, engine, provider, item, runs, out_dir, say
-        )
+        assert item.engine is not None
+        provider: EngineProvider = services.providers[item.engine]  # type: ignore[assignment]
+        say(f"{item.local_model} / {item.variant} on {ENGINE_NAMES[item.engine]}")
+        runs_of_item, started = await smoke_variant(services, provider, item, runs, out_dir, say)
         rows += runs_of_item
         starts.append(started)
-    manifest = engine.manifest() or {}
-    machine, software = describe(
-        services, (manifest.get("comfyui") or {}).get("version"), manifest.get("torch")
-    )
+        used.add(item.engine)
+    versions: dict[str, str | None] = {}
+    torch = None
+    for engine_id in sorted(used):
+        manifest = services.engines[engine_id].manifest() or {}  # type: ignore[attr-defined]
+        if engine_id == "comfyui":
+            versions[engine_id] = (manifest.get("comfyui") or {}).get("version")
+            torch = manifest.get("torch")
+        else:
+            versions[engine_id] = manifest.get("release")
+    machine, software = describe(services, versions, torch)
     return HwReport(
         id=report_id(services.hardware.profile()),
         date=dt.date.today().isoformat(),

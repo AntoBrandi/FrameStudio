@@ -310,7 +310,11 @@ class GenerateJob(_ProviderJob):
         if not isinstance(provider, LocalProvider):
             raise JobError("wrong_provider", f"Provider '{provider.id}' does not run locally.")
         # The GPU's current holder (another engine) frees its memory first (M3.3).
-        await ctx.services.gpu.claim(provider.id)
+        # ``local`` claims nothing itself: the engine it picks claims the lane
+        # under its own name, so a second job on the same engine keeps the model.
+        consumer = getattr(provider, "gpu_consumer", provider.id)
+        if consumer is not None:
+            await ctx.services.gpu.claim(consumer)
         try:
             outputs = await with_retries(
                 lambda: provider.generate(request, ctx), base_delay=self.retry_delay

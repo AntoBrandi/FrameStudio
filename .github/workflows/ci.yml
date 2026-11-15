@@ -77,6 +77,25 @@ jobs:
           FRAMESTUDIO_SECRETS: file
         run: uv run --directory backend pytest tests/test_engines_real.py -s
 
+  sdcpp:
+    name: Real stable-diffusion.cpp on the CPU (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # The pinned Linux build needs glibc 2.43 (Ubuntu 26.04).
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install
+        run: uv sync --directory backend --locked
+      - name: Install stable-diffusion.cpp and make a still from a tiny checkpoint (M3.8)
+        env:
+          FRAMESTUDIO_REAL_SDCPP: "1"
+          FRAMESTUDIO_SECRETS: file
+        run: uv run --directory backend pytest tests/test_sdcpp_real.py -s
+
   nightly:
     name: ${{ matrix.os }} (nightly)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

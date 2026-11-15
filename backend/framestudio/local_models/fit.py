@@ -16,7 +16,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from framestudio.hardware import HardwareProfile
-from framestudio.local_models import ENGINE_ACCELERATORS, Engine, LocalCatalog, Variant
+from framestudio.local_models import (
+    ENGINE_ACCELERATORS,
+    ENGINE_PREFERENCE,
+    Engine,
+    LocalCatalog,
+    Variant,
+)
 
 Rating = Literal["fits", "offload", "experimental", "wont_fit"]
 #: Better first.
@@ -49,7 +55,15 @@ def _gb(value: float) -> str:
 
 
 def _engine_for(variant: Variant, accelerator: str) -> Engine | None:
-    return next((e for e in variant.engines if accelerator in ENGINE_ACCELERATORS[e]), None)
+    """The engine that runs ``variant`` on ``accelerator``, by ENGINE_PREFERENCE."""
+    order = ENGINE_PREFERENCE.get(accelerator, ())
+    ranked = sorted(variant.engines, key=lambda e: order.index(e) if e in order else len(order))
+    return next((e for e in ranked if accelerator in ENGINE_ACCELERATORS[e]), None)
+
+
+def engine_here(variant: Variant, profile: HardwareProfile) -> Engine | None:
+    """The engine this machine would run ``variant`` with (None: none can)."""
+    return rate(variant, profile).engine
 
 
 def _on_cpu(variant: Variant, profile: HardwareProfile, why: str) -> Fit:

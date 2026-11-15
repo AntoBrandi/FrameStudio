@@ -67,6 +67,8 @@ models:
       gguf-q4_k_m:
         label: GGUF Q4_K_M
         files: [zimage-turbo-q4km, qwen3-4b-fp8, zimage-vae]
+        # stable-diffusion.cpp cannot read ComfyUI's mixed-FP8 encoder (M3.8)
+        engine_files: {sdcpp: [zimage-turbo-q4km, qwen3-4b-bf16, zimage-vae]}
         vram_gb: 6
         vram_min_gb: 4
         ram_gb: 12
@@ -79,6 +81,8 @@ models:
       gguf-q6_k:
         label: GGUF Q6_K
         files: [zimage-turbo-q6k, qwen3-4b-fp8, zimage-vae]
+        # stable-diffusion.cpp cannot read ComfyUI's mixed-FP8 encoder (M3.8)
+        engine_files: {sdcpp: [zimage-turbo-q6k, qwen3-4b-bf16, zimage-vae]}
         vram_gb: 8
         vram_min_gb: 5
         ram_gb: 12
@@ -147,6 +151,8 @@ models:
       gguf-q4_k_m:
         label: GGUF Q4_K_M
         files: [klein4b-q4km, qwen3-4b-fp8, flux2-klein-vae]
+        # stable-diffusion.cpp cannot read ComfyUI's mixed-FP8 encoder (M3.8)
+        engine_files: {sdcpp: [klein4b-q4km, qwen3-4b-bf16, flux2-klein-vae]}
         vram_gb: 6
         vram_min_gb: 4
         ram_gb: 12
@@ -158,6 +164,8 @@ models:
       gguf-q8_0:
         label: GGUF Q8_0
         files: [klein4b-q8, qwen3-4b-fp8, flux2-klein-vae]
+        # stable-diffusion.cpp cannot read ComfyUI's mixed-FP8 encoder (M3.8)
+        engine_files: {sdcpp: [klein4b-q8, qwen3-4b-bf16, flux2-klein-vae]}
         vram_gb: 8
         vram_min_gb: 5
         ram_gb: 12

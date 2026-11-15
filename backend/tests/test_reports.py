@@ -12,7 +12,8 @@ from framestudio.app import create_app
 from framestudio.catalog import load_catalog
 from framestudio.config import Config
 from framestudio.engines.comfyui.engine import ComfyEngine
-from framestudio.engines.comfyui.smoke import matrix, smoke
+from framestudio.engines.comfyui.provider import ComfyProvider
+from framestudio.engines.smoke import matrix, smoke
 from framestudio.hardware import tier_for
 from framestudio.local_models import local_catalog
 from framestudio.local_models import reports as hw
@@ -89,8 +90,13 @@ def test_what_ran_on_a_machine_is_not_rated_wont_fit_there(path: Path) -> None:
     machine = report.machine
     gpu = None
     if machine.gpu is not None:
-        gpu = GPU(vendor=machine.vendor or "other", name=machine.gpu, vram_gb=machine.vram_gb,
-                  compute_capability=machine.compute_capability, driver=machine.driver)
+        gpu = GPU(
+            vendor=machine.vendor or "other",
+            name=machine.gpu,
+            vram_gb=machine.vram_gb,
+            compute_capability=machine.compute_capability,
+            driver=machine.driver,
+        )
     profile = finish(
         HardwareProfile(
             accelerator=machine.accelerator,
@@ -125,7 +131,8 @@ def test_errors_lose_home_folders() -> None:
 
 
 def _run(variant: str, width: int = 1024, **extra: object) -> hw.ReportRun:
-    body = {"model": "z-image-turbo", "local_model": "z-image-turbo", "variant": variant,
+    body = {"engine": "comfyui", "model": "z-image-turbo", "local_model": "z-image-turbo",
+            "variant": variant,
             "mode": "image", "settings": {}, "width": width, "height": 1024, "frames": 1,
             "steps": 8, "runs": 1, "warm_s": 10.0, **extra}  # fmt: skip
     return hw.ReportRun.model_validate(body)
@@ -139,9 +146,7 @@ def _report(runs: list[hw.ReportRun], skipped: list[hw.ReportSkip] | None = None
         machine=hw.ReportMachine(
             gpu="Test GPU", vram_gb=6, accelerator="cuda", tier="6gb", os="Linux", ram_gb=32
         ),
-        software=hw.ReportSoftware(
-            framestudio="0", engine="comfyui", engine_version="v0.45.0", python="3.13"
-        ),
+        software=hw.ReportSoftware(framestudio="0", engines={"comfyui": "v0.45.0"}, python="3.13"),
         runs=runs,
         skipped=skipped or [],
     )
@@ -155,8 +160,14 @@ def test_a_run_needs_a_time_or_an_error() -> None:
 
 
 def test_a_new_run_replaces_only_what_it_covers(tmp_path: Path) -> None:
-    old = _report([_run("int8"), _run("bf16")], [hw.ReportSkip(local_model="z-image-turbo",
-                  variant="fp8", reason="Not downloaded on this machine.")])
+    old = _report(
+        [_run("int8"), _run("bf16")],
+        [
+            hw.ReportSkip(
+                local_model="z-image-turbo", variant="fp8", reason="Not downloaded on this machine."
+            )
+        ],
+    )
     new = _report([_run("fp8", warm_s=20.0), _run("int8", warm_s=12.0)])
     merged = hw.merge(old, new)
     assert {(r.variant, r.warm_s) for r in merged.runs} == {
@@ -175,8 +186,13 @@ def test_a_new_run_replaces_only_what_it_covers(tmp_path: Path) -> None:
 
 @pytest.fixture
 def services(tmp_path: Path) -> Iterator[Services]:
-    config = Config(data_dir=tmp_path / "data", token="t" * 32, ui_dist=tmp_path / "ui",
-                    fake_hw="laptop-rtx3060-6gb", hw_reports=tmp_path / "reports")
+    config = Config(
+        data_dir=tmp_path / "data",
+        token="t" * 32,
+        ui_dist=tmp_path / "ui",
+        fake_hw="laptop-rtx3060-6gb",
+        hw_reports=tmp_path / "reports",
+    )
     app = create_app(config)
     yield app.state.services
     app.state.services.db.dispose()
@@ -186,6 +202,7 @@ def services(tmp_path: Path) -> Iterator[Services]:
 async def engine(services: Services) -> AsyncIterator[ComfyEngine]:
     comfy = fake_engine(services)
     services.engines[comfy.id] = comfy
+    services.providers[comfy.id] = ComfyProvider(services, comfy)
     try:
         yield comfy
     finally:
@@ -195,7 +212,12 @@ async def engine(services: Services) -> AsyncIterator[ComfyEngine]:
 def test_the_matrix_is_this_tiers_curated_variants(services: Services) -> None:
     mark_installed(services, "z-image-turbo", "int8")
     plan = {(p.local_model, p.variant): p.skip for p in matrix(services)}
-    assert plan[("z-image-turbo", "int8")] is None  # runs
+    assert plan[("z-image-turbo", "int8")] == "ComfyUI is not installed."
+    services.engines["comfyui"] = fake_engine(services)
+    services.providers["comfyui"] = ComfyProvider(services, services.engines["comfyui"])  # type: ignore[arg-type]
+    plan = {(p.local_model, p.variant): p.skip for p in matrix(services)}
+    assert plan[("z-image-turbo", "int8")] is None  # runs, on ComfyUI (the laptop is CUDA)
+    assert {p.engine for p in matrix(services, ["z-image-turbo"])} == {"comfyui"}
     assert plan[("sdxl-base", "fp16")] == "Not downloaded on this machine."
     assert plan[("birefnet", "default")] == "No local workflow for it yet."
     assert "llama.cpp" in (plan[("gemma-4-e4b", "gguf-q4_k_m")] or "")
@@ -216,7 +238,8 @@ async def test_smoke_on_the_stand_in_writes_a_report(
     report = await smoke(services, plan, 2, tmp_path / "out", "community", say=lambda _: None)
 
     assert report.id == "rtx-3060-laptop-gpu-6gb" and report.machine.tier == "6gb"
-    assert report.software.engine_version == "v0.45.0" and report.engine_start_s
+    assert report.software.engines == {"comfyui": "v0.45.0"} and report.engine_start_s
+    assert {r.engine for r in report.runs} == {"comfyui"}
     image = [r for r in report.runs if r.local_model == "z-image-turbo"]
     [still] = image
     assert (still.width, still.height, still.steps, still.runs) == (1024, 1024, 8, 2)

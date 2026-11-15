@@ -33,6 +33,17 @@ ENGINE_ACCELERATORS: dict[str, tuple[Accelerator, ...]] = {
     "sdcpp": ("cuda", "vulkan", "mps", "cpu"),
     "llamacpp": ("cuda", "rocm", "vulkan", "mps", "cpu"),
 }
+#: Which engine runs a variant first, per accelerator (M3.8, decision D3):
+#: ComfyUI where it is strongest (CUDA with Dynamic VRAM, ROCm, Apple),
+#: stable-diffusion.cpp where ComfyUI is weakest (CPU-only, Vulkan). A hardware
+#: report that verified a variant on another engine for the tier wins over it.
+ENGINE_PREFERENCE: dict[str, tuple[Engine, ...]] = {
+    "cuda": ("comfyui", "sdcpp", "llamacpp"),
+    "rocm": ("comfyui", "sdcpp", "llamacpp"),
+    "mps": ("comfyui", "sdcpp", "llamacpp"),
+    "vulkan": ("sdcpp", "llamacpp", "comfyui"),
+    "cpu": ("sdcpp", "llamacpp", "comfyui"),
+}
 
 _STRICT = ConfigDict(extra="forbid")
 _ALWAYS = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
@@ -83,10 +94,22 @@ class Variant(BaseModel):
     #: NVIDIA compute capability the variant's kernels need ("7.5": RTX 20
     #: and newer), checked when the GPU reports one (M3.6: INT8 files).
     min_compute: str | None = None
+    #: Other files on a given engine (M3.8): stable-diffusion.cpp cannot read
+    #: ComfyUI's mixed-FP8 text encoders, so it gets the BF16 one instead.
+    engine_files: dict[Engine, list[str]] = Field(default_factory=dict)
 
     @property
     def offload_ram(self) -> float:
         return self.offload_ram_gb if self.offload_ram_gb is not None else self.ram_gb
+
+    def files_for(self, engine: str | None) -> list[str]:
+        """The files ``engine`` runs this variant with."""
+        return self.engine_files.get(engine, self.files) if engine else self.files  # type: ignore[call-overload]
+
+    @property
+    def all_files(self) -> set[str]:
+        """Every file any engine uses for it."""
+        return {*self.files, *(f for files in self.engine_files.values() for f in files)}
 
     @model_validator(mode="after")
     def _consistent(self) -> Variant:
@@ -94,6 +117,9 @@ class Variant(BaseModel):
             raise ValueError("vram_min_gb is above vram_gb")
         if self.experimental_vram_gb is not None and self.experimental_vram_gb > self.vram_min_gb:
             raise ValueError("experimental_vram_gb is above vram_min_gb")
+        stray = set(self.engine_files) - set(self.engines)
+        if stray:
+            raise ValueError(f"engine_files for engines it does not list: {sorted(stray)}")
         return self
 
 
@@ -152,7 +178,7 @@ class LocalCatalog(BaseModel):
             for variant_id, variant in model.variants.items():
                 problems += [
                     f"{model_id}/{variant_id}: unknown file {f}"
-                    for f in variant.files
+                    for f in sorted(variant.all_files)
                     if f not in self.files
                 ]
                 for engine in variant.engines:
@@ -177,8 +203,8 @@ class LocalCatalog(BaseModel):
             raise ValueError("; ".join(problems))
         return self
 
-    def variant_bytes(self, variant: Variant) -> int:
-        return sum(self.files[f].bytes for f in variant.files)
+    def variant_bytes(self, variant: Variant, engine: str | None = None) -> int:
+        return sum(self.files[f].bytes for f in variant.files_for(engine))
 
 
 HERE = Path(__file__).parent

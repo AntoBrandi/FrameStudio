@@ -4,7 +4,7 @@
 id: ltx-2.5
 name: LTX-2.5 (local)
 description: Clips with synchronized sound from text or a start picture, for large GPUs. Needs the local engine and a downloaded variant.
-provider: comfyui
+provider: local
 runtime: local
 modes: [video]
 capabilities: [text_to_video, image_to_video, native_audio]

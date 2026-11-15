@@ -913,7 +913,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Engines */
+    /**
+     * Engines
+     * @description The local engines: ComfyUI, then stable-diffusion.cpp (M3.8).
+     */
     get: operations["engines"];
     put?: never;
     post?: never;
@@ -954,7 +957,8 @@ export interface paths {
     put?: never;
     /**
      * Install Engine
-     * @description Install the engine (ComfyUI and PyTorch for this GPU) as a job.
+     * @description Install the engine (ComfyUI with PyTorch for this GPU, or the
+     *     stable-diffusion.cpp build for this machine) as a job.
      */
     post: operations["install_engine"];
     delete?: never;
@@ -2593,6 +2597,8 @@ export interface components {
       install_bytes: number | null;
       /** Install Job Id */
       install_job_id: string | null;
+      /** Installable */
+      installable: boolean;
       /** Loaded */
       loaded: string | null;
       /**
@@ -3054,6 +3060,11 @@ export interface components {
        * @default
        */
       arch: string;
+      /**
+       * Cpu
+       * @default
+       */
+      cpu: string;
       /**
        * Detected Tier
        * @enum {string}
@@ -4265,7 +4276,8 @@ export interface components {
     SetupApplied: {
       /** Bytes */
       bytes: number;
-      engine: components["schemas"]["EngineOut"] | null;
+      /** Engines */
+      engines: components["schemas"]["EngineOut"][];
       /** Installs */
       installs: components["schemas"]["InstallOut"][];
     };
@@ -4682,6 +4694,8 @@ export interface components {
     VerifiedOn: {
       /** Date */
       date: string;
+      /** Engine */
+      engine: string;
       /** Gpu */
       gpu: string | null;
       /** Here */
