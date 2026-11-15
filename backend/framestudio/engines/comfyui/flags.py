@@ -123,9 +123,11 @@ def read_log_line(line: str, reading: LogReading) -> LogReading:
     return reading
 
 
+#: PyTorch's messages, and Dynamic VRAM's own (comfy-aimdo: "VRAM grow
+#: failed: <bytes> bytes", seen on the RTX 3060 laptop with the GPU nearly full).
 _OOM = re.compile(
     r"OutOfMemoryError|out of memory|Allocation on device|HIP out of memory"
-    r"|MPS backend out of memory",
+    r"|MPS backend out of memory|VRAM grow failed",
     re.IGNORECASE,
 )
 

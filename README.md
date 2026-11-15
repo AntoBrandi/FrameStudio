@@ -140,7 +140,7 @@ scripts/   dev, start and setup commands (plain Node, any OS)
   token, for gated models, goes in Settings › Connections. The offline demo has tiny test models.
 - **Local engine** (M3.3): Settings › Machine installs ComfyUI when you ask (pinned to v0.45.0, in
   its own Python environment, with the PyTorch build for your GPU and driver; the card shows the
-  download size first, about 8 GB on NVIDIA). It starts on demand, listens on this computer only,
+  download size first, about 7.5 GB on NVIDIA). It starts on demand, listens on this computer only,
   and is started with flags for your machine: on NVIDIA it uses ComfyUI's Dynamic VRAM and warns
   if it fell back to the legacy loader. Z-Image Turbo (local) then appears in the composer once a
   variant is downloaded, with live progress and Cancel. The model stays loaded between runs and

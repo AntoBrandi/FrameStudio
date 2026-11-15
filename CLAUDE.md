@@ -215,13 +215,15 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   driver ≥ 580, cu128 for 525–579, cu126 below compute 7.5, rocm7.2, mps, cpu), `flags.py` (flags
   from the profile: NVIDIA = Dynamic VRAM + headroom on ≤ 8 GB + FP8 fast path; AMD/Apple/WSL =
   legacy, `--lowvram` + tiled VAE when small; CPU, Vulkan or a CPU PyTorch = `--cpu`; reading the
-  log for the Dynamic VRAM line or the legacy fallback; out-of-memory detection),
+  log for the Dynamic VRAM line or the legacy fallback; out-of-memory detection, including Dynamic
+  VRAM's "VRAM grow failed"),
   `binding.py` + `templates/*.json` (API-format workflows with `{{name}}` placeholders and node
   roles; GGUF files switch the loader to `UnetLoaderGGUF`), `install.py` (source tarballs through
   the outbound policy, provider `github`; uv for Python and packages; `install.json` written last),
   `engine.py` (`ComfyEngine` = `services.engines["comfyui"]`: supervisor on 127.0.0.1 with a free
   port, HTTP + WebSocket through `net.loopback_client`/`loopback_websocket`, Cancel posts
-  `/interrupt`, release posts `/free`; keys and tokens stripped from its environment, HF offline),
+  `/interrupt`, release posts `/free`; keys and tokens stripped from its environment, HF offline;
+  `jit_env`: no C compiler → `TORCH_DISABLE_NATIVE_JIT=1`, else PyTorch 2.14's Triton kernels fail),
   `provider.py` (`ComfyProvider`, id `comfyui`: catalog entries with `local_model` + `template`
   run with the installed variant (curated for the tier first); OOM → advice), `fake_server.py`
   (stand-in ComfyUI for the demo and tests; prompts "force out of memory" / "force engine error";

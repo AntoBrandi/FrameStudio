@@ -26,7 +26,7 @@ from framestudio.catalog import validate_params
 from framestudio.config import Config
 from framestudio.engines.base import EngineRun, GpuLane
 from framestudio.engines.comfyui.binding import SIZES, BindingError, bind, template
-from framestudio.engines.comfyui.engine import ComfyEngine
+from framestudio.engines.comfyui.engine import ComfyEngine, jit_env
 from framestudio.engines.comfyui.flags import (
     LogReading,
     acceleration_flags,
@@ -120,7 +120,7 @@ def test_install_sizes_are_estimated_per_build() -> None:
     profiles = simulated_profiles()
     nvidia = install_plan(profiles["laptop-rtx3060-6gb"]).estimated_bytes
     apple = install_plan(profiles["m3-pro-18gb"]).estimated_bytes
-    assert nvidia == 8 * GIB
+    assert nvidia == 7 * GIB  # measured 7.1 GB (6.6 GiB) on the RTX 3060 laptop
     assert GIB < apple < nvidia
     assert install_plan(profiles["rx7900xtx-rocm-24gb"]).estimated_bytes > nvidia
 
@@ -183,12 +183,26 @@ def test_log_says_whether_dynamic_vram_came_up() -> None:
         ("RuntimeError", "HIP out of memory. Tried to allocate 1 GiB", True),
         ("RuntimeError", "MPS backend out of memory (MPS allocated: 9 GB)", True),
         ("RuntimeError", "Allocation on device 0 would exceed allowed memory", True),
+        ("RuntimeError", "VRAM grow failed: 777912320 bytes", True),  # Dynamic VRAM
         ("RuntimeError", "Error while encoding the prompt.", False),
         ("ValueError", "", False),
     ],
 )
 def test_out_of_memory_is_recognised(kind: str, message: str, expected: bool) -> None:
     assert is_out_of_memory(kind, message) is expected
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows ships no Triton")
+def test_without_a_c_compiler_pytorch_skips_its_triton_kernels(tmp_path: Path) -> None:
+    """Found on the RTX 3060 laptop: PyTorch 2.14 compiles some kernels with
+    Triton, which needs a C compiler the machine did not have."""
+    empty = str(tmp_path)
+    assert jit_env({"PATH": empty}) == {"TORCH_DISABLE_NATIVE_JIT": "1"}
+    assert jit_env({"PATH": empty, "CC": "/opt/cc"}) == {}
+    assert jit_env({"PATH": empty, "TORCH_DISABLE_NATIVE_JIT": "0"}) == {}
+    (tmp_path / "gcc").write_text("#!/bin/sh\n")
+    (tmp_path / "gcc").chmod(0o755)
+    assert jit_env({"PATH": empty}) == {}
 
 
 # ---------------------------------------------------------------- binding
@@ -698,7 +712,7 @@ def test_engine_life_cycle_through_the_api(demo: TestClient) -> None:
     engine = _engine(demo)
     assert engine["status"] == "missing"
     assert engine["plan"] == "ComfyUI v0.45.0 · PyTorch 2.14.1 for CUDA 13.0"
-    assert engine["install_bytes"] == 8 * GIB
+    assert engine["install_bytes"] == 7 * GIB
     assert engine["flags"] == ["--vram-headroom", "0.5", "--fast", "fp8_matrix_mult"]
     queued = demo.post("/api/engines/comfyui/install")
     assert queued.status_code == 202 and queued.json()["install_job_id"]

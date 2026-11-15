@@ -182,7 +182,4 @@ class ComfyProvider:
                 f"{head} Try {variant.label}, which suits this GPU ({where}), "
                 "or close other apps using the GPU."
             )
-        return (
-            f"{head} Close other apps using the GPU, choose a smaller picture size, or set a "
-            "smaller tier in Settings › Machine so offloading starts earlier."
-        )
+        return f"{head} Close other apps using the GPU, or choose a smaller picture size."

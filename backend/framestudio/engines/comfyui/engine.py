@@ -60,6 +60,20 @@ class OutOfMemory(ProviderError):
     """ComfyUI ran out of GPU memory; carries the model it was running."""
 
 
+def jit_env(environ: dict[str, str] | None = None) -> dict[str, str]:
+    """PyTorch 2.14 swaps some operations (a batched matmul in the text
+    encoders, for one) for Triton kernels compiled on first use, and Triton
+    builds a small helper with the system's C compiler. Without one (common
+    on desktop Linux; Windows ships no Triton) those operations fail, so
+    PyTorch's own switch turns the swap off and its regular kernels run."""
+    environ = dict(os.environ) if environ is None else environ
+    if os.name == "nt" or environ.get("CC") or "TORCH_DISABLE_NATIVE_JIT" in environ:
+        return {}
+    if any(shutil.which(c, path=environ.get("PATH")) for c in ("cc", "gcc", "clang")):
+        return {}
+    return {"TORCH_DISABLE_NATIVE_JIT": "1"}
+
+
 def free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -238,6 +252,7 @@ class ComfyEngine:
                 "PYTHONUNBUFFERED": "1",
                 "HF_HUB_OFFLINE": "1",  # ComfyUI gets its models from FrameStudio's library
                 "DO_NOT_TRACK": "1",
+                **jit_env(),
             }
             for secret in (
                 "HF_TOKEN",

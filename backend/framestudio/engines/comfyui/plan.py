@@ -49,6 +49,8 @@ class TorchChoice:
     packages: tuple[str, ...]
     #: Estimated size of the whole environment on disk (PyTorch and its GPU
     #: libraries dominate), for the disk check and the person's consent.
+    #: Measured on 15 Nov 2026 (whole install, with ComfyUI's requirements):
+    #: cu130 7.1 GB, cpu 2.4 GB; the others are estimates until measured.
     env_bytes: int
 
 
@@ -59,13 +61,13 @@ TORCH: dict[str, TorchChoice] = {
         "PyTorch 2.14.1 for CUDA 13.0",
         f"{TORCH_INDEX}/cu130",
         ("torch==2.14.1+cu130", "torchvision==0.29.1+cu130"),
-        int(6.5 * GIB),
+        int(5.5 * GIB),
     ),
     "cu128": TorchChoice(
         "PyTorch 2.11.0 for CUDA 12.8",
         f"{TORCH_INDEX}/cu128",
         ("torch==2.11.0+cu128", "torchvision==0.26.0+cu128"),
-        int(6.5 * GIB),
+        int(5.5 * GIB),
     ),
     "cu126": TorchChoice(
         "PyTorch 2.14.1 for CUDA 12.6",
@@ -86,7 +88,7 @@ TORCH: dict[str, TorchChoice] = {
         "PyTorch 2.14.1 for the CPU",
         f"{TORCH_INDEX}/cpu",
         ("torch==2.14.1+cpu", "torchvision==0.29.1+cpu"),
-        int(1.5 * GIB),
+        int(1 * GIB),
     ),
 }
 #: ComfyUI's own requirements and the custom nodes' (frontend, transformers…).
