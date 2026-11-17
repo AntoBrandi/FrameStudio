@@ -35,6 +35,11 @@ class DataPaths:
         return self.root / "catalog"
 
     @property
+    def skills(self) -> Path:
+        """The user's Director skills (M6.4): Markdown files with front-matter."""
+        return self.root / "skills"
+
+    @property
     def media(self) -> Path:
         return self.root / "media"
 

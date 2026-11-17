@@ -347,6 +347,24 @@ class Preset(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class Scene(Base):
+    """A scene of a project's storyboard (M6.1): shots in order under a title.
+    Written by the shot list tool; shown and played by the storyboard (M6.5)."""
+
+    __tablename__ = "scenes"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    title: Mapped[str] = mapped_column(String(120), default="")
+    #: Where and when, and what happens: the shot list's scene heading.
+    summary: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
 class Shot(Base):
     """A planned shot (M5.7): keyframe stills first, then clips animated from
     the approved one with the same prompt and cinema controls. Not to be
@@ -381,6 +399,16 @@ class Shot(Base):
     )
     #: The clip (generation id) this shot continues from, when it extends one.
     continues_from: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    #: Its place in the project's storyboard (M6.1): a scene and an order in
+    #: it. Shots made outside a shot list have no scene.
+    scene_id: Mapped[str | None] = mapped_column(
+        ForeignKey("scenes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: What the shot is for: action, dialogue, intent (the shot list's words).
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    #: Planned length of the clip in seconds, when the shot list gives one.
+    duration: Mapped[float | None] = mapped_column(Float, nullable=True)
     #: Continuity per clip: how closely its first and last frames match the
     #: keyframes, ``{generation_id: {"start": 0.97, "end": 0.95 | None}}``.
     checks: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
@@ -437,3 +465,93 @@ class LicenseAcceptance(Base):
 
     license_id: Mapped[str] = mapped_column(String(80), primary_key=True)
     accepted_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class DirectorSession(Base):
+    """A Director conversation (M6.2): its model, budget and running totals.
+    ``status`` drives the loop: idle (waiting for the user to write), running
+    (a turn is in progress; resumed after a restart), waiting (a spend
+    approval or a question is open), error (the model failed; retry)."""
+
+    __tablename__ = "director_sessions"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    project_id: Mapped[str | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(120), default="")
+    #: "provider/model", or "" for the Director task's model in Settings.
+    model: Mapped[str] = mapped_column(String(160), default="")
+    status: Mapped[str] = mapped_column(String(16), default="idle")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: Spend allowed in this session: US dollars (hosted) and GPU minutes (local).
+    budget_usd: Mapped[float] = mapped_column(Float, default=2.0)
+    budget_gpu_minutes: Mapped[float] = mapped_column(Float, default=30.0)
+    #: Approve spend tools without asking while they fit the budget.
+    auto_approve: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    #: Compaction: a summary standing in for messages up to ``summary_seq``.
+    summary: Mapped[str] = mapped_column(Text, default="", server_default="")
+    summary_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class DirectorMessage(Base):
+    """One message of a session. ``parts`` hold text, images (by asset id),
+    tool calls and tool results; ``native`` the provider's raw reply,
+    replayed unchanged to that provider."""
+
+    __tablename__ = "director_messages"
+    __table_args__ = (UniqueConstraint("session_id", "seq"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("director_sessions.id", ondelete="CASCADE"), index=True
+    )
+    seq: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(String(16))
+    #: user (typed), assistant, results (tool results), notice (shown, not sent).
+    kind: Mapped[str] = mapped_column(String(16))
+    parts: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    native: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    #: The model that wrote it, its stop reason, token usage and estimated cost.
+    model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    stop_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    usage: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class DirectorToolCall(Base):
+    """A tool call the Director made, through approval to its result."""
+
+    __tablename__ = "director_tool_calls"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("director_sessions.id", ondelete="CASCADE"), index=True
+    )
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("director_messages.id", ondelete="CASCADE"), index=True
+    )
+    #: The provider's id for the call (tool results answer it).
+    call_id: Mapped[str] = mapped_column(String(128))
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    name: Mapped[str] = mapped_column(String(64))
+    arguments: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    permission: Mapped[str] = mapped_column(String(8))
+    #: pending | approval | question | approved | running | done | error |
+    #: denied | cancelled
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: Pictures for the model (asset ids), e.g. from view_image.
+    images: Mapped[list[str]] = mapped_column(JSON, default=list)
+    #: What a spend call was expected to cost (a SpendEstimate), when asked.
+    estimate: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    #: Counted against the session budget once approved.
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    gpu_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

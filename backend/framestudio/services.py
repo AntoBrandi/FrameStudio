@@ -16,6 +16,7 @@ from framestudio.settings import SettingsStore
 if TYPE_CHECKING:
     from framestudio.catalog import Catalog
     from framestudio.connections.service import Connections
+    from framestudio.director.runtime import Director
     from framestudio.engines.base import Engine, GpuLane
     from framestudio.hardware.service import HardwareService
     from framestudio.jobs.queue import JobQueue
@@ -57,6 +58,8 @@ class Services:
     model_library: ModelLibrary = field(init=False)
     #: Measured timings of local models: verified-on badges and estimates (M3.7).
     timings: Timings = field(init=False)
+    #: The AI Director's sessions and loop (M6.2).
+    director: Director = field(init=False)
     providers: dict[str, GenerationProvider] = field(default_factory=dict)
     llms: dict[str, LLMProvider] = field(default_factory=dict)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))

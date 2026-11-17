@@ -343,6 +343,61 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_director_evals(args: argparse.Namespace) -> int:
+    """Run the Director evals against one model and record its scores (M6.6)."""
+    import asyncio
+    import os
+
+    from framestudio.director import evals
+
+    os.environ.setdefault("FRAMESTUDIO_SECRETS", "file")  # throw-away data folders only
+    tasks = evals.load_tasks()
+    if args.tasks:
+        wanted = set(args.tasks.split(","))
+        tasks = [t for t in tasks if t.id in wanted]
+    if args.list:
+        for task in tasks:
+            print(f"{task.id:32} {task.title}  ({task.source})")
+        return 0
+    if args.table:
+        print(evals.table(evals.load_results(Path(args.out) if args.out else evals.RESULTS)))
+        return 0
+    if args.model == "offline":
+        from framestudio.llm.fake import FakeLLM, demo
+
+        model, key, factory = "fake/fake-large", None, lambda: FakeLLM(default=demo)
+    else:
+        model, factory = args.model, None
+        provider = model.partition("/")[0]
+        key = os.environ.get(f"FRAMESTUDIO_LIVE_{provider.upper()}_KEY")
+        if not key or "/" not in model:
+            print(
+                f"Give --model provider/model and set FRAMESTUDIO_LIVE_{provider.upper()}_KEY "
+                "(or use --model offline for the scripted model)."
+            )
+            return 2
+    print(f"{len(tasks)} tasks on {model}, budget ${args.budget:.2f} (language model only)")
+
+    def show(result: evals.TaskResult) -> None:
+        failed = [c.name for c in result.checks if not c.passed]
+        mark = "pass" if result.passed else "FAIL"
+        print(f"  {mark} {result.id:32} {result.score:4.0%} ${result.cost_usd:.3f} {failed}")
+
+    run = asyncio.run(
+        evals.run_evals(
+            model, tasks, api_key=key, llm_factory=factory, budget_usd=args.budget, progress=show
+        )
+    )
+    if args.model == "offline":
+        run.model = "offline/scripted"
+    path = evals.write_results(run, Path(args.out) if args.out else evals.RESULTS)
+    print(evals.table([run]))
+    if run.skipped:
+        print(f"Not run (budget): {', '.join(run.skipped)}")
+    print(f"Saved {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
@@ -434,6 +489,23 @@ def main(argv: list[str] | None = None) -> int:
     smoke_cmd.add_argument("--dry-run", action="store_true", help="list what would run")
     smoke_cmd.add_argument("--data-dir")
     smoke_cmd.set_defaults(func=cmd_smoke)
+
+    evals_cmd = sub.add_parser(
+        "director-evals", help="score the Director on its eval tasks with one model (M6.6)"
+    )
+    evals_cmd.add_argument(
+        "--model",
+        default="offline",
+        help='"provider/model" (key in FRAMESTUDIO_LIVE_<PROVIDER>_KEY) or "offline"',
+    )
+    evals_cmd.add_argument("--tasks", help="comma-separated task ids (default: all)")
+    evals_cmd.add_argument(
+        "--budget", type=float, default=2.0, help="US$ for the language model, all tasks"
+    )
+    evals_cmd.add_argument("--out", help="results folder (default: the bundled eval_results)")
+    evals_cmd.add_argument("--list", action="store_true", help="list the tasks")
+    evals_cmd.add_argument("--table", action="store_true", help="print the recorded results")
+    evals_cmd.set_defaults(func=cmd_director_evals)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

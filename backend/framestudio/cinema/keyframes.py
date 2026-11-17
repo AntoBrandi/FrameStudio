@@ -48,7 +48,9 @@ from framestudio.services import Services
 
 log = logging.getLogger("framestudio")
 
-ShotStatus = Literal["keyframes", "choose", "animating", "done", "failed"]
+#: ``planned``: written by a shot list (M6.1), no keyframes asked for yet;
+#: ``approved``: a keyframe is approved on the storyboard (M6.5), no clip yet.
+ShotStatus = Literal["planned", "keyframes", "choose", "approved", "animating", "done", "failed"]
 _ACTIVE = {"queued", "running"}
 _ENDED = {"failed", "cancelled", "interrupted"}
 
@@ -105,6 +107,11 @@ class ShotPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str | None = Field(default=None, min_length=1, max_length=120)
     archived: bool | None = None
+    #: Storyboard edits (M6.5): later keyframes and clips use them.
+    prompt: str | None = Field(default=None, min_length=1, max_length=4000)
+    notes: str | None = Field(default=None, max_length=2000)
+    duration: float | None = Field(default=None, ge=1, le=30)
+    spec: ShotSpec | None = None
 
 
 class Continuity(BaseModel):
@@ -137,6 +144,11 @@ class ShotOut(BaseModel):
     #: Continuity per finished clip (generation id → scores).
     checks: dict[str, Continuity]
     archived: bool
+    #: Its place in the storyboard (M6.1) and the shot list's notes and length.
+    scene_id: str | None = None
+    position: int = 0
+    notes: str = ""
+    duration: float | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -218,14 +230,18 @@ def _models(services: Services, body: ShotCreate) -> tuple[ModelSpec, ModelSpec]
 # ---------------------------------------------------------------- reading
 
 
-def _status(keyframes: list[Generation], clips: list[Generation]) -> ShotStatus:
+def _status(keyframes: list[Generation], clips: list[Generation], approved: bool) -> ShotStatus:
     if clips:
         latest = clips[-1]
         if latest.status in _ACTIVE:
             return "animating"
         return "done" if latest.status == "succeeded" else "failed"
+    if not keyframes and not approved:
+        return "planned"
     if any(g.status in _ACTIVE for g in keyframes):
         return "keyframes"
+    if approved:
+        return "approved"
     if keyframes and all(g.status in _ENDED for g in keyframes):
         return "failed"
     return "choose"
@@ -240,6 +256,10 @@ def _continuity(scores: dict[str, Any]) -> Continuity:
     )
 
 
+def _rejected(out: GenerationOut) -> bool:
+    return out.status == "succeeded" and out.asset is None
+
+
 def shot_out(session: Any, shot: Shot) -> ShotOut:
     generations = session.scalars(
         select(Generation)
@@ -248,6 +268,10 @@ def shot_out(session: Any, shot: Shot) -> ShotOut:
     ).all()
     keyframes = [g for g in generations if g.shot_role == "keyframe"]
     clips = [g for g in generations if g.shot_role == "clip"]
+    # Keyframes rejected on the storyboard (their picture in the trash) drop out.
+    shown = [generation_out(session, g) for g in keyframes]
+    kept = [g for g, out in zip(keyframes, shown, strict=True) if not _rejected(out)]
+    shown = [out for out in shown if not _rejected(out)]
     return ShotOut(
         id=shot.id,
         project_id=shot.project_id,
@@ -263,11 +287,15 @@ def shot_out(session: Any, shot: Shot) -> ShotOut:
         keyframe_id=shot.keyframe_id,
         end_frame_id=shot.end_frame_id,
         continues_from=shot.continues_from,
-        status=_status(keyframes, clips),
-        keyframes=[generation_out(session, g) for g in keyframes],
+        status=_status(kept, clips, shot.keyframe_id is not None),
+        keyframes=shown,
         clips=[generation_out(session, g) for g in clips],
         checks={k: _continuity(v) for k, v in (shot.checks or {}).items()},
         archived=shot.archived,
+        scene_id=shot.scene_id,
+        position=shot.position or 0,
+        notes=shot.notes or "",
+        duration=shot.duration,
         created_at=shot.created_at,
         updated_at=shot.updated_at,
     )
@@ -373,6 +401,29 @@ def patch_shot(services: Services, shot_id: str, body: ShotPatch) -> ShotOut | N
             shot.title = body.title.strip()
         if body.archived is not None:
             shot.archived = body.archived
+        if body.prompt is not None:
+            from framestudio import prompts
+
+            vocabulary = prompts.load_vocabulary(session, shot.project_id)
+            tokens = prompts.parse(body.prompt, vocabulary)
+            shot.prompt = prompts.render(tokens)
+            shot.prompt_tokens = [t.model_dump(mode="json") for t in tokens]
+        if body.notes is not None:
+            shot.notes = body.notes.strip()
+        if "duration" in body.model_fields_set:
+            shot.duration = body.duration
+            spec = services.catalog.get(shot.video_model)
+            if spec is not None and body.duration is not None:
+                from framestudio.cinema.storyboard import clip_params
+
+                shot.video_params = clip_params(spec, body.duration, shot.video_params or {})
+        if "spec" in body.model_fields_set:
+            spec = body.spec
+            shot.spec = (
+                spec.model_dump(mode="json", exclude_defaults=True)
+                if spec and not spec.is_empty()
+                else None
+            )
         session.flush()
         out = shot_out(session, shot)
     services.events.publish("shot.updated", {"id": shot_id})

@@ -1,4 +1,5 @@
 import type { InvalidateQueryFilters, QueryClient, QueryKey } from "@tanstack/react-query";
+import { useDirectorStore } from "@/features/director/store";
 import { applyEngine, ENGINES_KEY, type EngineOut, type EngineState } from "@/features/engines/LocalEngine";
 import { applyInstall, LOCAL_MODELS_KEY, type LibraryModel } from "@/features/local-models/ModelLibrary";
 import type { AppSettings, GenerationOut, JobOut, Schemas } from "./client";
@@ -23,6 +24,7 @@ export const GENERATIONS_KEY = ["get", "/api/generations"] as const;
 export const ASSETS_KEY = ["get", "/api/assets"] as const;
 export const SETTINGS_KEY = ["get", "/api/settings"] as const;
 export const SHOTS_KEY = ["get", "/api/shots"] as const;
+export const STORYBOARD_KEY = ["get", "/api/projects/{project_id}/storyboard"] as const;
 
 const ACTIVE = new Set(["queued", "submitting", "running"]);
 
@@ -156,10 +158,29 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
       if (inFlight) void refresh(queryClient, { queryKey: query.queryKey, exact: true });
     }
     // A planned shot (M5.7) shows its keyframes and clips as they progress.
-    if (generation.shot_id) void refresh(queryClient, { queryKey: SHOTS_KEY });
+    if (generation.shot_id) {
+      void refresh(queryClient, { queryKey: SHOTS_KEY });
+      void refresh(queryClient, { queryKey: STORYBOARD_KEY });
+    }
   });
 
-  source.addEventListener("shot.updated", () => void refresh(queryClient, { queryKey: SHOTS_KEY }));
+  // Planned shots and the storyboard (M5.7, M6.5).
+  const refreshShots = () => {
+    void refresh(queryClient, { queryKey: SHOTS_KEY });
+    void refresh(queryClient, { queryKey: STORYBOARD_KEY });
+  };
+  source.addEventListener("shot.updated", refreshShots);
+  source.addEventListener("storyboard.updated", refreshShots);
+
+  // The Director (M6.2): sessions change as it works; its reply streams in.
+  source.addEventListener("director.updated", () => {
+    void refresh(queryClient, { queryKey: ["get", "/api/director/sessions/{session_id}"] });
+    void refresh(queryClient, { queryKey: ["get", "/api/director/sessions"] });
+  });
+  source.addEventListener("director.delta", (event) => {
+    const delta = parse<{ id: string; text: string }>(event as MessageEvent<string>);
+    useDirectorStore.getState().append(delta.id, delta.text);
+  });
 
   // Local engines (M3.3): install, start, stop and loaded model, as they change.
   source.addEventListener("engine.updated", (event) => {

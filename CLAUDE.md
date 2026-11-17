@@ -305,6 +305,64 @@ Test media: `backend/tests/fixtures/media` (regenerate with `make_corpus.py`).
   (mock, ComfyUI and sd.cpp stand-ins), contract harness `sdcpp`, `e2e/sdcpp-browser.spec.ts`; the
   real CPU build with a tiny SDXS checkpoint: `FRAMESTUDIO_REAL_SDCPP=1 uv run pytest
 tests/test_sdcpp_real.py -s` (nightly CI on ubuntu-26.04, ~710 MB).
+- Tool registry (M6.1): `framestudio/tools/` — `base.py` (`Tool`: name, LLM-facing description,
+  permission `read`/`write`/`spend`, Pydantic input/output, async `run(ctx, args)`, `estimate` for
+  spend tools; `ToolContext` (services, `project_id`, caller, `allowed` classes, `ask` for
+  `ask_user`); `Registry.invoke` validates, checks the class and the project, translates service
+  errors into `ToolError` (kinds → HTTP in `HTTP_STATUS`); `llm_schema` inlines `$ref`s and drops
+  title/default/min/maxLength so OpenAI strict, Claude and Gemini all take it), tools in
+  `library_tools.py`, `element_tools.py`, `generate_tools.py` (free-form params are a
+  `[{name, value}]` list: strict schemas forbid open objects), `story_tools.py`; `registry()` is
+  the one list. Inside a project a call sees that project and the global library only. REST:
+  `GET /api/tools`, `POST /api/tools/{name}[?project_id=]`, `…/{name}/estimate`. Schema snapshot:
+  `tests/golden/tools/schemas.json` (`FRAMESTUDIO_UPDATE_GOLDEN=1`). Tool names must not clash with
+  helper keyword args in tests: helpers take the tool name positional-only.
+- Storyboard (M6.1, M6.5): `cinema/storyboard.py` — `scenes` table + shots' `scene_id`/`position`/
+  `notes`/`duration` (migration 0017); `ShotList` is the Director's structured output;
+  `write_shot_list` (replace keeps shots that have pictures outside the scenes), shot status
+  `planned` (no keyframes) and `approved` (keyframe chosen, no clip); batches
+  `make_keyframes`/`animate_shots` with `estimate_*` (`BatchEstimate`), `approve_keyframe`,
+  `reject_keyframe` (picture to the trash; rejected keyframes drop out of `shot_out`), `reorder`,
+  `clip_params` (planned length clamped to the video model). REST in `api/storyboard_api.py`
+  (`/api/projects/{id}/storyboard[/order|/keyframes|/animate][/estimate]`, `/api/shots/{id}/
+approve|reject`; `PATCH /api/shots/{id}` edits prompt, notes, duration, spec). Event
+  `storyboard.updated`. UI `features/storyboard/` (`StoryboardView` in the workspace's storyboard
+  tab, `BatchButton` prices before starting, `RoughCut` = clips, else approved keyframes as
+  stills, played by a pure `step` reducer).
+- Director (M6.2): `director/` — tables `director_sessions`/`director_messages`/
+  `director_tool_calls` (migration 0018); `runtime.py` `Director` (= `services.director`): the loop
+  is a function of the stored conversation (last message user → ask the model; assistant with
+  calls → settle them: reads run together, writes in order, spend estimated then `approval`
+  (or run with `auto_approve` within the session budget: US$ and GPU minutes), `ask_user` →
+  `question`; then a results message), so it stops anywhere and resumes; `waiting` sessions run no
+  task; shutdown leaves `running` sessions to resume at start, where an interrupted write/spend
+  call ends as an error (never repeated) and reads run again. A new message declines open
+  approvals. Images go to the model by asset id (`view_image`, attached pictures).
+  `context.py` (system prompt + project context: brief, elements, storyboard, recent assets;
+  compaction summarizes older messages past `compact_at` chars, cutting at a typed user message),
+  `store.py` (rows ↔ LLM messages; consecutive user messages merged), `api/director_api.py`
+  (`/api/director/sessions…`, `/messages`, `/cancel`, `/retry`, `/calls/{id}/approve|answer`,
+  `/skills`); events `director.updated`, `director.delta` (streamed text). Reasoning summaries:
+  `ChatRequest.reasoning_summary` (OpenAI `summary: auto`, Gemini `include_thoughts`),
+  `llm.base.reasoning_text(native)` → a `reasoning` part (shown, never sent back). Offline:
+  `director/demo.py` is what `FakeLLM(default=demo)` answers when Director tools are offered
+  (recognised by `use_skill`): read → elements from script names → shot list → two questions →
+  `make_keyframes` → look; "animate" → `animate_shots`. UI `features/director/` (`DirectorPanel`
+  in the workspace, cards in `cards.tsx`, numbered reply lines = prompt cards, `parts.ts`, store
+  with streaming text).
+- Skills (M6.4): `director/skills.py` + bundled `director/skills/*.md` (front-matter name, title,
+  description, inputs, tools, evals; body = instructions); user skills in `<data>/skills/` win on
+  a name; bad files are reported, not fatal. `/name` at a word start in a Director message (only
+  known skills) becomes a `skill` part; the Director can also call `use_skill`. Active skills add
+  their instructions to the system prompt and narrow the offered tools (plus `ask_user`, `use_skill`
+  and tools already used in the conversation); calls outside them fail as `forbidden`.
+- Director evals (M6.6): `director/evals.yaml` (15 tasks with setup, expected/forbidden tools and
+  effect checks) + every skill's evals; `director/evals.py` runs each in a throw-away in-process
+  app on the mock engine (only the language model costs money), answers questions with the first
+  option, auto-approves within budget, scores tool validity, required calls, schema-valid shot
+  lists, effects and finishing. `framestudio director-evals --model provider/model` (key in
+  `FRAMESTUDIO_LIVE_<PROVIDER>_KEY`, `--budget`), `--model offline` for the scripted model,
+  `--table`; results in `director/eval_results/*.json`.
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

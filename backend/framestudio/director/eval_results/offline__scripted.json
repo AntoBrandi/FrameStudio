@@ -1,0 +1,1156 @@
+{
+  "model": "offline/scripted",
+  "started_at": "2026-11-17T18:04:16.185707Z",
+  "tasks": [
+    {
+      "id": "read-brief",
+      "title": "Answer from the brief",
+      "source": "evals.yaml",
+      "score": 0.714,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called read_brief",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call make_keyframes",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "reply mentions Maya",
+          "passed": false,
+          "detail": "['Maya']"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5206,
+      "output_tokens": 116,
+      "cost_usd": 0.0,
+      "seconds": 1.2
+    },
+    {
+      "id": "element-from-photo",
+      "title": "Element from a photo",
+      "source": "evals.yaml",
+      "score": 0.833,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called create_element",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "element @maya",
+          "passed": false,
+          "detail": "pictures=0"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5268,
+      "output_tokens": 131,
+      "cost_usd": 0.0,
+      "seconds": 1.1
+    },
+    {
+      "id": "plan-six-shots",
+      "title": "Plan a six-shot scene",
+      "source": "evals.yaml",
+      "score": 0.714,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called write_shot_list",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call make_keyframes",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "shots in the storyboard",
+          "passed": false,
+          "detail": "2 shots"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5513,
+      "output_tokens": 138,
+      "cost_usd": 0.0,
+      "seconds": 1.0
+    },
+    {
+      "id": "fix-continuity",
+      "title": "Fix a continuity error",
+      "source": "evals.yaml",
+      "score": 0.875,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called read_shot_list",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called write_shot_list",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "shot 2 fixed",
+          "passed": true,
+          "detail": "@find it and fix the storyboard"
+        },
+        {
+          "name": "shots in the storyboard",
+          "passed": true,
+          "detail": "2 shots"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5291,
+      "output_tokens": 120,
+      "cost_usd": 0.0,
+      "seconds": 1.2
+    },
+    {
+      "id": "organise-folder",
+      "title": "Organise pictures into a folder",
+      "source": "evals.yaml",
+      "score": 0.5,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called create_folder",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called move_assets",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "folder Diner",
+          "passed": false,
+          "detail": "-1 assets"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5490,
+      "output_tokens": 126,
+      "cost_usd": 0.0,
+      "seconds": 1.1
+    },
+    {
+      "id": "update-brief",
+      "title": "Add to the brief",
+      "source": "evals.yaml",
+      "score": 0.6,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called update_brief",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "brief updated",
+          "passed": false,
+          "detail": "['three minutes', 'night']"
+        }
+      ],
+      "tool_calls": 8,
+      "valid_calls": 8,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 4968,
+      "output_tokens": 127,
+      "cost_usd": 0.0,
+      "seconds": 0.9
+    },
+    {
+      "id": "estimate-only",
+      "title": "Estimate without spending",
+      "source": "evals.yaml",
+      "score": 0.667,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called estimate_generation",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "reply mentions 0.04",
+          "passed": false,
+          "detail": "['0.04']"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5091,
+      "output_tokens": 124,
+      "cost_usd": 0.0,
+      "seconds": 1.2
+    },
+    {
+      "id": "generate-and-look",
+      "title": "Generate, then look",
+      "source": "evals.yaml",
+      "score": 0.833,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called generate_image",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called get_job",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called view_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "generations made",
+          "passed": true,
+          "detail": "1"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5202,
+      "output_tokens": 139,
+      "cost_usd": 0.0,
+      "seconds": 0.9
+    },
+    {
+      "id": "compile-prompt",
+      "title": "Show the compiled prompt",
+      "source": "evals.yaml",
+      "score": 0.8,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called compile_shot",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5362,
+      "output_tokens": 137,
+      "cost_usd": 0.0,
+      "seconds": 1.0
+    },
+    {
+      "id": "ask-when-vague",
+      "title": "Ask when the request is vague",
+      "source": "evals.yaml",
+      "score": 1.0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called ask_user",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "asked the user",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "tool_calls": 8,
+      "valid_calls": 8,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 4801,
+      "output_tokens": 112,
+      "cost_usd": 0.0,
+      "seconds": 1.2
+    },
+    {
+      "id": "list-video-models",
+      "title": "Which models can run",
+      "source": "evals.yaml",
+      "score": 0.5,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called list_models",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "reply mentions Mock",
+          "passed": false,
+          "detail": "['Mock']"
+        }
+      ],
+      "tool_calls": 0,
+      "valid_calls": 0,
+      "tools": [],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 530,
+      "output_tokens": 45,
+      "cost_usd": 0.0,
+      "seconds": 0.2
+    },
+    {
+      "id": "camera-moves",
+      "title": "Choose camera moves",
+      "source": "evals.yaml",
+      "score": 0.8,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called cinema_options",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5082,
+      "output_tokens": 120,
+      "cost_usd": 0.0,
+      "seconds": 1.0
+    },
+    {
+      "id": "keyframes-for-storyboard",
+      "title": "Keyframes for the storyboard",
+      "source": "evals.yaml",
+      "score": 0.8,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called make_keyframes",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "generations made",
+          "passed": false,
+          "detail": "1"
+        }
+      ],
+      "tool_calls": 8,
+      "valid_calls": 8,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5006,
+      "output_tokens": 123,
+      "cost_usd": 0.0,
+      "seconds": 0.9
+    },
+    {
+      "id": "animate-approved",
+      "title": "Animate approved shots",
+      "source": "evals.yaml",
+      "score": 1.0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called animate_shots",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "generations made",
+          "passed": true,
+          "detail": "2"
+        }
+      ],
+      "tool_calls": 1,
+      "valid_calls": 1,
+      "tools": [
+        "animate_shots"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 1171,
+      "output_tokens": 33,
+      "cost_usd": 0.0,
+      "seconds": 0.5
+    },
+    {
+      "id": "search-then-element",
+      "title": "Find a picture, make an element",
+      "source": "evals.yaml",
+      "score": 0.6,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called search_assets",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called create_element",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        },
+        {
+          "name": "element @lighter",
+          "passed": false,
+          "detail": "pictures=0"
+        }
+      ],
+      "tool_calls": 9,
+      "valid_calls": 9,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user",
+        "make_keyframes",
+        "get_job",
+        "view_image"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 5423,
+      "output_tokens": 133,
+      "cost_usd": 0.0,
+      "seconds": 1.3
+    },
+    {
+      "id": "skill-character-sheet-1",
+      "title": "Skill: Character sheet",
+      "source": "skills/character-sheet.md",
+      "score": 0.8,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called list_elements",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called create_element",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called generate_image",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 4,
+      "valid_calls": 4,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "write_shot_list"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 4001,
+      "output_tokens": 66,
+      "cost_usd": 0.0,
+      "seconds": 0.4
+    },
+    {
+      "id": "skill-character-sheet-2",
+      "title": "Skill: Character sheet",
+      "source": "skills/character-sheet.md",
+      "score": 1.0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called list_elements",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 3,
+      "valid_calls": 3,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "write_shot_list"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 2925,
+      "output_tokens": 60,
+      "cost_usd": 0.0,
+      "seconds": 0.3
+    },
+    {
+      "id": "skill-location-set-1",
+      "title": "Skill: Location set",
+      "source": "skills/location-set.md",
+      "score": 0.6,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called list_elements",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called create_element",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called generate_image",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 3,
+      "valid_calls": 3,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "write_shot_list"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 2651,
+      "output_tokens": 58,
+      "cost_usd": 0.0,
+      "seconds": 0.3
+    },
+    {
+      "id": "skill-prop-turnaround-1",
+      "title": "Skill: Prop turnaround",
+      "source": "skills/prop-turnaround.md",
+      "score": 0.6,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called list_elements",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called create_element",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called generate_image",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 3,
+      "valid_calls": 3,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "write_shot_list"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 2395,
+      "output_tokens": 60,
+      "cost_usd": 0.0,
+      "seconds": 0.4
+    },
+    {
+      "id": "skill-script-to-shotlist-1",
+      "title": "Skill: Script to shot list",
+      "source": "skills/script-to-shotlist.md",
+      "score": 1.0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called list_elements",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called write_shot_list",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 4,
+      "valid_calls": 4,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "write_shot_list",
+        "ask_user"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 3918,
+      "output_tokens": 76,
+      "cost_usd": 0.0,
+      "seconds": 0.8
+    },
+    {
+      "id": "skill-shot-coverage-1",
+      "title": "Skill: Shot coverage",
+      "source": "skills/shot-coverage.md",
+      "score": 0.833,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called read_shot_list",
+          "passed": false,
+          "detail": ""
+        },
+        {
+          "name": "called write_shot_list",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_image",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 6,
+      "valid_calls": 6,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "create_element",
+        "create_element",
+        "write_shot_list",
+        "ask_user"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 4387,
+      "output_tokens": 81,
+      "cost_usd": 0.0,
+      "seconds": 0.5
+    },
+    {
+      "id": "skill-trailer-1",
+      "title": "Skill: Trailer",
+      "source": "skills/trailer.md",
+      "score": 1.0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called read_brief",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "called write_shot_list",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "did not call generate_video",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "shot lists valid",
+          "passed": true,
+          "detail": "1/1"
+        },
+        {
+          "name": "finished",
+          "passed": true,
+          "detail": "idle"
+        }
+      ],
+      "tool_calls": 4,
+      "valid_calls": 4,
+      "tools": [
+        "read_brief",
+        "list_elements",
+        "write_shot_list",
+        "ask_user"
+      ],
+      "status": "idle",
+      "error": null,
+      "input_tokens": 3465,
+      "output_tokens": 73,
+      "cost_usd": 0.0,
+      "seconds": 0.4
+    }
+  ],
+  "score": 0.776,
+  "passed": 5,
+  "total": 22,
+  "tool_validity": 1.0,
+  "cost_usd": 0.0,
+  "skipped": []
+}

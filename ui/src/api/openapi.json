@@ -86,6 +86,37 @@
         "title": "Animate",
         "type": "object"
       },
+      "Answer": {
+        "properties": {
+          "choices": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "Answer",
+        "type": "object"
+      },
       "AppSettings": {
         "additionalProperties": false,
         "description": "Every user-changeable setting with its default.",
@@ -403,6 +434,27 @@
           }
         },
         "title": "AppSettingsPatch",
+        "type": "object"
+      },
+      "Approve": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          }
+        },
+        "required": [
+          "asset_id"
+        ],
+        "title": "Approve",
         "type": "object"
       },
       "AssetFacets": {
@@ -859,6 +911,113 @@
           }
         },
         "title": "AssetPatch",
+        "type": "object"
+      },
+      "BatchEstimate": {
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "generations": {
+            "title": "Generations",
+            "type": "integer"
+          },
+          "gpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Seconds"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "shot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shot Ids",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "problems",
+          "shot_ids",
+          "generations",
+          "cost_usd",
+          "gpu_seconds",
+          "seconds",
+          "summary"
+        ],
+        "title": "BatchEstimate",
+        "type": "object"
+      },
+      "BatchResult": {
+        "properties": {
+          "generations": {
+            "items": {
+              "$ref": "#/components/schemas/Started"
+            },
+            "title": "Generations",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "shot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shot Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shot_ids",
+          "generations",
+          "problems"
+        ],
+        "title": "BatchResult",
         "type": "object"
       },
       "Body_import_elements": {
@@ -1318,6 +1477,846 @@
           "asset_ids"
         ],
         "title": "DescribeRequest",
+        "type": "object"
+      },
+      "DirectorAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "maxItems": 5,
+            "title": "Answers",
+            "type": "array"
+          },
+          "skip": {
+            "default": false,
+            "title": "Skip",
+            "type": "boolean"
+          }
+        },
+        "title": "DirectorAnswers",
+        "type": "object"
+      },
+      "DirectorApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "DirectorApproval",
+        "type": "object"
+      },
+      "DirectorCallOut": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "gpu_seconds": {
+            "title": "Gpu Seconds",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "permission": {
+            "enum": [
+              "read",
+              "write",
+              "spend"
+            ],
+            "title": "Permission",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approval",
+              "question",
+              "approved",
+              "running",
+              "done",
+              "error",
+              "denied",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "call_id",
+          "name",
+          "permission",
+          "status",
+          "arguments",
+          "result",
+          "error",
+          "images",
+          "estimate",
+          "cost_usd",
+          "gpu_seconds",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "DirectorCallOut",
+        "type": "object"
+      },
+      "DirectorMessageIn": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Asset Ids",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "DirectorMessageIn",
+        "type": "object"
+      },
+      "DirectorMessageOut": {
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "user",
+              "assistant",
+              "results",
+              "notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/DirectorPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/DirectorCallOut"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DirectorTokens"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "role",
+          "kind",
+          "parts",
+          "model",
+          "stop_reason",
+          "usage",
+          "cost_usd",
+          "tool_calls",
+          "created_at"
+        ],
+        "title": "DirectorMessageOut",
+        "type": "object"
+      },
+      "DirectorPart": {
+        "properties": {
+          "arguments": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arguments"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "is_error": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Error"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "reasoning",
+              "skill",
+              "image",
+              "tool_call",
+              "tool_result"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "DirectorPart",
+        "type": "object"
+      },
+      "DirectorSessionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_approve": {
+            "default": false,
+            "title": "Auto Approve",
+            "type": "boolean"
+          },
+          "budget_gpu_minutes": {
+            "default": 30.0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Budget Gpu Minutes",
+            "type": "number"
+          },
+          "budget_usd": {
+            "default": 2.0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Budget Usd",
+            "type": "number"
+          },
+          "model": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Model",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "DirectorSessionCreate",
+        "type": "object"
+      },
+      "DirectorSessionDetail": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "auto_approve": {
+            "title": "Auto Approve",
+            "type": "boolean"
+          },
+          "budget_gpu_minutes": {
+            "title": "Budget Gpu Minutes",
+            "type": "number"
+          },
+          "budget_usd": {
+            "title": "Budget Usd",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effective_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/DirectorMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "status": {
+            "enum": [
+              "idle",
+              "running",
+              "waiting",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/DirectorUsage"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "title",
+          "model",
+          "effective_model",
+          "status",
+          "error",
+          "budget_usd",
+          "budget_gpu_minutes",
+          "auto_approve",
+          "usage",
+          "waiting",
+          "archived",
+          "created_at",
+          "updated_at",
+          "summary",
+          "messages"
+        ],
+        "title": "DirectorSessionDetail",
+        "type": "object"
+      },
+      "DirectorSessionOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "auto_approve": {
+            "title": "Auto Approve",
+            "type": "boolean"
+          },
+          "budget_gpu_minutes": {
+            "title": "Budget Gpu Minutes",
+            "type": "number"
+          },
+          "budget_usd": {
+            "title": "Budget Usd",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effective_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "status": {
+            "enum": [
+              "idle",
+              "running",
+              "waiting",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/DirectorUsage"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "title",
+          "model",
+          "effective_model",
+          "status",
+          "error",
+          "budget_usd",
+          "budget_gpu_minutes",
+          "auto_approve",
+          "usage",
+          "waiting",
+          "archived",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DirectorSessionOut",
+        "type": "object"
+      },
+      "DirectorSessionPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "auto_approve": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Approve"
+          },
+          "budget_gpu_minutes": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Gpu Minutes"
+          },
+          "budget_usd": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Usd"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "DirectorSessionPatch",
+        "type": "object"
+      },
+      "DirectorTokens": {
+        "properties": {
+          "cache_read_tokens": {
+            "default": 0,
+            "title": "Cache Read Tokens",
+            "type": "integer"
+          },
+          "cache_write_tokens": {
+            "default": 0,
+            "title": "Cache Write Tokens",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "default": 0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "default": 0,
+            "title": "Output Tokens",
+            "type": "integer"
+          }
+        },
+        "title": "DirectorTokens",
+        "type": "object"
+      },
+      "DirectorUsage": {
+        "properties": {
+          "budget_gpu_minutes": {
+            "title": "Budget Gpu Minutes",
+            "type": "number"
+          },
+          "budget_usd": {
+            "title": "Budget Usd",
+            "type": "number"
+          },
+          "generation_cost_usd": {
+            "title": "Generation Cost Usd",
+            "type": "number"
+          },
+          "gpu_seconds": {
+            "title": "Gpu Seconds",
+            "type": "number"
+          },
+          "llm_cost_usd": {
+            "title": "Llm Cost Usd",
+            "type": "number"
+          },
+          "remaining_gpu_minutes": {
+            "title": "Remaining Gpu Minutes",
+            "type": "number"
+          },
+          "remaining_usd": {
+            "title": "Remaining Usd",
+            "type": "number"
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/DirectorTokens"
+          }
+        },
+        "required": [
+          "tokens",
+          "llm_cost_usd",
+          "generation_cost_usd",
+          "gpu_seconds",
+          "budget_usd",
+          "budget_gpu_minutes",
+          "remaining_usd",
+          "remaining_gpu_minutes"
+        ],
+        "title": "DirectorUsage",
         "type": "object"
       },
       "ElementCreate": {
@@ -4092,6 +5091,28 @@
         "title": "JobOut",
         "type": "object"
       },
+      "KeyframesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "default": 1,
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "shot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Shot Ids",
+            "type": "array"
+          }
+        },
+        "title": "KeyframesRequest",
+        "type": "object"
+      },
       "LLMModelOut": {
         "properties": {
           "context_tokens": {
@@ -5439,6 +6460,97 @@
         "title": "ParamSpec",
         "type": "object"
       },
+      "PlannedScene": {
+        "additionalProperties": false,
+        "properties": {
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedShot"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Shots",
+            "type": "array"
+          },
+          "summary": {
+            "default": "",
+            "description": "Where and when, and what happens.",
+            "maxLength": 2000,
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "shots"
+        ],
+        "title": "PlannedScene",
+        "type": "object"
+      },
+      "PlannedShot": {
+        "additionalProperties": false,
+        "description": "One shot of a shot list.",
+        "properties": {
+          "duration": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Planned clip length in seconds.",
+            "title": "Duration"
+          },
+          "notes": {
+            "default": "",
+            "description": "Action, dialogue and intent: what the shot is for.",
+            "maxLength": 2000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What the camera sees, as an image or video prompt. Name elements with @handle and camera moves with #move.",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShotSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cinema controls (film, camera, moves, palette, lighting) by vocabulary id."
+          },
+          "title": {
+            "description": "A few words naming the shot.",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "prompt"
+        ],
+        "title": "PlannedShot",
+        "type": "object"
+      },
       "Preflight": {
         "properties": {
           "checks": {
@@ -6392,6 +7504,20 @@
         "title": "Recommendation",
         "type": "object"
       },
+      "Reject": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "title": "Asset Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id"
+        ],
+        "title": "Reject",
+        "type": "object"
+      },
       "Resolved": {
         "properties": {
           "elements": {
@@ -6855,6 +7981,64 @@
         "title": "RunState",
         "type": "object"
       },
+      "SceneOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "shot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 160,
+            "title": "Shot Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SceneOrder",
+        "type": "object"
+      },
+      "SceneOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/ShotOut"
+            },
+            "title": "Shots",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "title",
+          "summary",
+          "shots"
+        ],
+        "title": "SceneOut",
+        "type": "object"
+      },
       "Section": {
         "properties": {
           "controls": {
@@ -7190,6 +8374,45 @@
         "title": "ShotEstimate",
         "type": "object"
       },
+      "ShotListWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "keyframe_model": {
+            "default": "auto",
+            "title": "Keyframe Model",
+            "type": "string"
+          },
+          "mode": {
+            "default": "replace",
+            "description": "replace: the list becomes the storyboard (shots that already have pictures are kept aside); append: the scenes are added after the existing ones.",
+            "enum": [
+              "replace",
+              "append"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedScene"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Scenes",
+            "type": "array"
+          },
+          "video_model": {
+            "default": "auto",
+            "title": "Video Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenes"
+        ],
+        "title": "ShotListWrite",
+        "type": "object"
+      },
       "ShotOut": {
         "properties": {
           "archived": {
@@ -7225,6 +8448,17 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
           },
           "end_frame_id": {
             "anyOf": [
@@ -7279,6 +8513,16 @@
             "title": "Keyframes",
             "type": "array"
           },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "position": {
+            "default": 0,
+            "title": "Position",
+            "type": "integer"
+          },
           "project_id": {
             "anyOf": [
               {
@@ -7323,6 +8567,17 @@
             "title": "Prompt Tokens",
             "type": "array"
           },
+          "scene_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Id"
+          },
           "spec": {
             "anyOf": [
               {
@@ -7335,8 +8590,10 @@
           },
           "status": {
             "enum": [
+              "planned",
               "keyframes",
               "choose",
+              "approved",
               "animating",
               "done",
               "failed"
@@ -7403,6 +8660,54 @@
             ],
             "title": "Archived"
           },
+          "duration": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShotSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "anyOf": [
               {
@@ -7418,6 +8723,21 @@
           }
         },
         "title": "ShotPatch",
+        "type": "object"
+      },
+      "ShotSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "shot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Shot Ids",
+            "type": "array"
+          }
+        },
+        "title": "ShotSelection",
         "type": "object"
       },
       "ShotSpec": {
@@ -7462,6 +8782,114 @@
         "title": "ShotSpec",
         "type": "object"
       },
+      "SkillInput": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 48,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SkillInput",
+        "type": "object"
+      },
+      "SkillOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/SkillInput"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "bundled",
+              "user"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "inputs",
+          "tools",
+          "source",
+          "body"
+        ],
+        "title": "SkillOut",
+        "type": "object"
+      },
+      "SkillProblem": {
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "file",
+          "problems"
+        ],
+        "title": "SkillProblem",
+        "type": "object"
+      },
       "SkillToken": {
         "properties": {
           "name": {
@@ -7479,6 +8907,151 @@
           "name"
         ],
         "title": "SkillToken",
+        "type": "object"
+      },
+      "SkillsOut": {
+        "properties": {
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/SkillProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "folder",
+          "skills",
+          "problems"
+        ],
+        "title": "SkillsOut",
+        "type": "object"
+      },
+      "SpendEstimate": {
+        "description": "What a spend tool would cost before it runs: the approval card's facts.",
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "gpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Seconds"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "problems": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "api"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "SpendEstimate",
+        "type": "object"
+      },
+      "Started": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "shot_id": {
+            "title": "Shot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "shot_id"
+        ],
+        "title": "Started",
         "type": "object"
       },
       "StorageReport": {
@@ -7555,6 +9128,66 @@
           "bytes"
         ],
         "title": "StorageRow",
+        "type": "object"
+      },
+      "StoryboardOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/SceneOrder"
+            },
+            "maxItems": 60,
+            "title": "Scenes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenes"
+        ],
+        "title": "StoryboardOrder",
+        "type": "object"
+      },
+      "StoryboardOut": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/SceneOut"
+            },
+            "title": "Scenes",
+            "type": "array"
+          },
+          "unplaced": {
+            "items": {
+              "$ref": "#/components/schemas/ShotOut"
+            },
+            "title": "Unplaced",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "project_id",
+          "scenes",
+          "unplaced",
+          "updated_at"
+        ],
+        "title": "StoryboardOut",
         "type": "object"
       },
       "SystemInfo": {
@@ -7840,6 +9473,56 @@
           "note"
         ],
         "title": "TimeEstimate",
+        "type": "object"
+      },
+      "ToolInfo": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "title": "Input Schema",
+            "type": "object"
+          },
+          "interactive": {
+            "title": "Interactive",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs_project": {
+            "title": "Needs Project",
+            "type": "boolean"
+          },
+          "output_schema": {
+            "additionalProperties": true,
+            "title": "Output Schema",
+            "type": "object"
+          },
+          "permission": {
+            "enum": [
+              "read",
+              "write",
+              "spend"
+            ],
+            "title": "Permission",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "permission",
+          "needs_project",
+          "interactive",
+          "input_schema",
+          "output_schema"
+        ],
+        "title": "ToolInfo",
         "type": "object"
       },
       "ToolStatus": {
@@ -8237,6 +9920,26 @@
           "palettes"
         ],
         "title": "VocabOut",
+        "type": "object"
+      },
+      "WriteResult": {
+        "properties": {
+          "storyboard": {
+            "$ref": "#/components/schemas/StoryboardOut"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "storyboard",
+          "warnings"
+        ],
+        "title": "WriteResult",
         "type": "object"
       }
     }
@@ -10379,6 +12082,533 @@
         "summary": "Check Connection",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/director/sessions": {
+      "get": {
+        "operationId": "list_director_sessions",
+        "parameters": [
+          {
+            "description": "A project id, or 'none'",
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A project id, or 'none'",
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Archived",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DirectorSessionOut"
+                  },
+                  "title": "Response List Director Sessions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Director Sessions",
+        "tags": [
+          "director"
+        ]
+      },
+      "post": {
+        "operationId": "create_director_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorSessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Director Session",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_director_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Director Session",
+        "tags": [
+          "director"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_director_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorSessionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Director Session",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/sessions/{session_id}/calls/{call_id}/answer": {
+      "post": {
+        "description": "Answer (or skip) the Director's questions.",
+        "operationId": "answer_director_call",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorAnswers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Director Call",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/sessions/{session_id}/calls/{call_id}/approve": {
+      "post": {
+        "description": "Approve (or decline) a spend tool call the Director wants to make.",
+        "operationId": "approve_director_call",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorApproval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Director Call",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/sessions/{session_id}/cancel": {
+      "post": {
+        "operationId": "cancel_director_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Director Session",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/sessions/{session_id}/messages": {
+      "post": {
+        "description": "Write to the Director; it answers in the background.",
+        "operationId": "send_director_message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Director Message",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/sessions/{session_id}/retry": {
+      "post": {
+        "operationId": "retry_director_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorSessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Busy, or not waiting for this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Director Session",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/director/skills": {
+      "get": {
+        "description": "Bundled and user skills; ``/name`` in a message starts one (M6.4).",
+        "operationId": "list_director_skills",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Director Skills",
+        "tags": [
+          "director"
         ]
       }
     },
@@ -13233,6 +15463,382 @@
         ]
       }
     },
+    "/api/projects/{project_id}/storyboard": {
+      "get": {
+        "operationId": "get_storyboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Storyboard",
+        "tags": [
+          "storyboard"
+        ]
+      },
+      "put": {
+        "description": "Write a shot list (as the Director's write_shot_list tool does).",
+        "operationId": "write_storyboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotListWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Storyboard",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/storyboard/animate": {
+      "post": {
+        "description": "A clip for every shot with an approved keyframe (or the shots named).",
+        "operationId": "animate_storyboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Animate Storyboard",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/storyboard/animate/estimate": {
+      "post": {
+        "operationId": "estimate_storyboard_animation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchEstimate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estimate Storyboard Animation",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/storyboard/keyframes": {
+      "post": {
+        "description": "Keyframes for every planned shot (or the shots named).",
+        "operationId": "make_storyboard_keyframes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyframesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Storyboard Keyframes",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/storyboard/keyframes/estimate": {
+      "post": {
+        "operationId": "estimate_storyboard_keyframes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyframesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchEstimate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estimate Storyboard Keyframes",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/storyboard/order": {
+      "post": {
+        "operationId": "order_storyboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryboardOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Order Storyboard",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
     "/api/projects/{project_id}/trash": {
       "post": {
         "operationId": "trash_project",
@@ -13909,6 +16515,62 @@
         ]
       }
     },
+    "/api/shots/{shot_id}/approve": {
+      "post": {
+        "operationId": "approve_shot_keyframe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shot_id",
+            "required": true,
+            "schema": {
+              "title": "Shot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approve"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Shot Keyframe",
+        "tags": [
+          "storyboard",
+          "shots"
+        ]
+      }
+    },
     "/api/shots/{shot_id}/extend": {
       "post": {
         "description": "Continue a finished clip: a new shot starts from its last frame.",
@@ -14021,6 +16683,62 @@
         ]
       }
     },
+    "/api/shots/{shot_id}/reject": {
+      "post": {
+        "operationId": "reject_shot_keyframe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shot_id",
+            "required": true,
+            "schema": {
+              "title": "Shot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Shot Keyframe",
+        "tags": [
+          "storyboard",
+          "shots"
+        ]
+      }
+    },
     "/api/storage": {
       "get": {
         "operationId": "storage",
@@ -14060,6 +16778,188 @@
         "summary": "System Info",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/tools": {
+      "get": {
+        "description": "Every tool with its permission class and argument schema.",
+        "operationId": "list_tools",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolInfo"
+                  },
+                  "title": "Response List Tools",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Tools",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/{name}": {
+      "post": {
+        "description": "Run one tool with these arguments; the result is the tool's output.",
+        "operationId": "call_tool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the call works in",
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The project the call works in",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Arguments",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Call Tool",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "402": {
+            "description": "spend_cap"
+          },
+          "403": {
+            "description": "forbidden"
+          },
+          "404": {
+            "description": "not_found"
+          },
+          "409": {
+            "description": "needs_session"
+          },
+          "422": {
+            "description": "invalid"
+          }
+        },
+        "summary": "Call Tool",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/{name}/estimate": {
+      "post": {
+        "description": "What the call would cost (spend tools), without running it.",
+        "operationId": "estimate_tool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the call works in",
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The project the call works in",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Arguments",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendEstimate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "402": {
+            "description": "spend_cap"
+          },
+          "403": {
+            "description": "forbidden"
+          },
+          "404": {
+            "description": "not_found"
+          },
+          "409": {
+            "description": "needs_session"
+          },
+          "422": {
+            "description": "invalid"
+          }
+        },
+        "summary": "Estimate Tool",
+        "tags": [
+          "tools"
         ]
       }
     },

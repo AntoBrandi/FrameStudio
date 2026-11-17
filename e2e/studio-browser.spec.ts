@@ -132,12 +132,12 @@ test("M5.6: a full journey through the Studio workspace", async ({ page, backend
   const zip = readFileSync(await download.path());
   for (const entry of [`${slug}/brief.md`, `${slug}/shots/`]) expect(zip.includes(Buffer.from(entry))).toBe(true);
 
-  // Tools: the Director's panel stays open from page to page; Storyboard and
-  // Canvas say which step brings them.
+  // Tools: the Director's panel stays open from page to page; an empty
+  // storyboard points to the Director; Canvas says which step brings it.
   await page.getByTestId("ws-director").click();
   await expect(page.getByTestId("director-panel")).toBeVisible();
   await page.getByTestId("ws-storyboard").click();
-  await expect(page.getByTestId("tool-storyboard")).toContainText("M6.5");
+  await expect(page.getByTestId("storyboard-empty")).toContainText("Ask the Director");
   await expect(page.getByTestId("director-panel")).toBeVisible();
   await page.getByTestId("ws-canvas").click();
   await expect(page.getByTestId("tool-canvas")).toBeVisible();

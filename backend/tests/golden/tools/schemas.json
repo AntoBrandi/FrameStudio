@@ -1,0 +1,4692 @@
+{
+  "animate_shots": {
+    "description": "Animate shots from their approved keyframes (every approved shot without a clip when none are named). Costs money or GPU time; the user approves it first.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "shot_ids": {
+          "description": "Shots to animate; empty for every shot with an approved keyframe and no clip.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "generations": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shot_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "job_id",
+              "shot_id"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        },
+        "problems": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "shot_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "shot_ids",
+        "generations",
+        "problems",
+        "note"
+      ],
+      "type": "object"
+    },
+    "permission": "spend"
+  },
+  "approve_keyframe": {
+    "description": "Approve one of a shot's keyframes; its clip will start from it.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "description": "One of the shot's keyframes (asset id).",
+          "type": "string"
+        },
+        "shot_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "shot_id",
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "approved_keyframe": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clips": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "keyframes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "prompt",
+        "notes",
+        "duration",
+        "status",
+        "keyframes",
+        "approved_keyframe",
+        "clips"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  },
+  "ask_user": {
+    "description": "Ask the user one to five questions, with options and/or free text, and wait for the answers. Use it for decisions only they can make.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "questions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "free_text": {
+                "description": "Allow an answer in the user's words.",
+                "type": "boolean"
+              },
+              "multiple": {
+                "description": "Allow more than one choice.",
+                "type": "boolean"
+              },
+              "options": {
+                "description": "Choices to offer (may be empty).",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "questions"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "answers": {
+          "items": {
+            "properties": {
+              "choices": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "question": {
+                "type": "string"
+              },
+              "skipped": {
+                "type": "boolean"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "answers"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "cinema_options": {
+    "description": "The ids for cinema controls (film, camera, moves, lighting, palettes) used in a shot spec and as #move tokens.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "output": {
+      "description": "Ids for ShotSpec fields: film.genre, film.era, film.tempo, camera.body,\ncamera.lens, camera.aperture, camera.focal_length, moves (also #move\ntokens in video prompts), lighting.preset and palette.id.",
+      "properties": {
+        "apertures": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "bodies": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "eras": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "focal_lengths": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "genres": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "lenses": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "lighting": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "moves": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "palettes": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "tempos": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "genres",
+        "eras",
+        "tempos",
+        "bodies",
+        "lenses",
+        "apertures",
+        "focal_lengths",
+        "moves",
+        "lighting",
+        "palettes"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "compile_shot": {
+    "description": "Show what a model would be given for a prompt with cinema controls and elements: the final prompt, pictures, and controls it ignores. Starts nothing.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Aspect ratio such as \"16:9\"."
+        },
+        "audio": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "description": "How many to make.",
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds."
+        },
+        "end_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asset id of the last frame."
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Put the results in this folder."
+        },
+        "mode": {
+          "enum": [
+            "image",
+            "video"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "description": "A model id from list_models, or \"auto\".",
+          "type": "string"
+        },
+        "params": {
+          "description": "Other settings by the model's parameter names (see list_models).",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "prompt": {
+          "description": "What to make. Name elements with @handle; video prompts take #move tokens.",
+          "type": "string"
+        },
+        "references": {
+          "description": "Asset ids of reference pictures.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Such as \"720p\"."
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shot": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "description": "The cinema controls of one shot (M5.1). The prompt's tokens, its\nelements and the model's own parameters (aspect, duration, audio) travel\nbeside it in the generation request.",
+              "properties": {
+                "camera": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "aperture": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "focal_length": {
+                      "anyOf": [
+                        {
+                          "maximum": 800,
+                          "minimum": 8,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lens": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "film": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "era": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "genre": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tempo": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "lighting": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preset": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rig": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "description": "A lighting rig (M5.5): one to four lights and the ambient fill.",
+                              "properties": {
+                                "ambient": {
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                "lights": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "description": "One light of a rig (M5.5), placed on a sphere around the subject as\nseen from the camera: azimuth 0\u00b0 is the camera's side, 90\u00b0 screen right,\n180\u00b0 behind the subject, 270\u00b0 screen left; elevation 90\u00b0 is straight\nabove, \u221290\u00b0 straight below.",
+                                    "properties": {
+                                      "azimuth": {
+                                        "exclusiveMaximum": 360,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "colour": {
+                                        "type": "string"
+                                      },
+                                      "elevation": {
+                                        "maximum": 90,
+                                        "minimum": -90,
+                                        "type": "number"
+                                      },
+                                      "intensity": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "softness": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "azimuth",
+                                      "elevation"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 4,
+                                  "minItems": 1,
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "lights"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "moves": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "palette": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "description": "A preset palette by id, or a custom one (M5.4: extracted from a still).",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "swatches": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8,
+                          "type": "array"
+                        },
+                        "words": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cinema controls by vocabulary id."
+        },
+        "start_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asset id of the first frame."
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "negative_prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pictures": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "problems": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "model",
+        "prompt",
+        "negative_prompt",
+        "pictures",
+        "notes",
+        "warnings",
+        "problems"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "create_element": {
+    "description": "Create a character, location or prop with a description and pictures; its @handle can then be used in prompts to keep it consistent.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "character",
+            "location",
+            "prop"
+          ],
+          "type": "string"
+        },
+        "description": {
+          "description": "How it looks, for models that take words instead of pictures.",
+          "type": "string"
+        },
+        "global_element": {
+          "description": "Make it global (every project) instead of this project's.",
+          "type": "boolean"
+        },
+        "handle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lowercase letters, digits, - and _. Made from the name when left out."
+        },
+        "name": {
+          "type": "string"
+        },
+        "pictures": {
+          "description": "Asset ids; the first is the primary.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "ready": {
+          "description": "Mark it ready for use (else a draft).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "category"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "category": {
+          "enum": [
+            "character",
+            "location",
+            "prop",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pictures": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "ready"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "handle",
+        "name",
+        "category",
+        "status",
+        "description",
+        "pictures",
+        "project_id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  },
+  "create_folder": {
+    "description": "Make a folder in the project (or the global library outside a project).",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "enum": [
+            "tungsten",
+            "daylight",
+            "green",
+            "rose",
+            "violet",
+            "teal",
+            "amber",
+            "slate"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "asset_count": {
+          "type": "integer"
+        },
+        "color": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "color",
+        "asset_count",
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  },
+  "estimate_generation": {
+    "description": "Cost and time of a generation, and what stands in its way. Starts nothing.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Aspect ratio such as \"16:9\"."
+        },
+        "audio": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "description": "How many to make.",
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds."
+        },
+        "end_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asset id of the last frame."
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Put the results in this folder."
+        },
+        "mode": {
+          "enum": [
+            "image",
+            "video"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "description": "A model id from list_models, or \"auto\".",
+          "type": "string"
+        },
+        "params": {
+          "description": "Other settings by the model's parameter names (see list_models).",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "prompt": {
+          "description": "What to make. Name elements with @handle; video prompts take #move tokens.",
+          "type": "string"
+        },
+        "references": {
+          "description": "Asset ids of reference pictures.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Such as \"720p\"."
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shot": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "description": "The cinema controls of one shot (M5.1). The prompt's tokens, its\nelements and the model's own parameters (aspect, duration, audio) travel\nbeside it in the generation request.",
+              "properties": {
+                "camera": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "aperture": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "focal_length": {
+                      "anyOf": [
+                        {
+                          "maximum": 800,
+                          "minimum": 8,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lens": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "film": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "era": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "genre": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tempo": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "lighting": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preset": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rig": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "description": "A lighting rig (M5.5): one to four lights and the ambient fill.",
+                              "properties": {
+                                "ambient": {
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                "lights": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "description": "One light of a rig (M5.5), placed on a sphere around the subject as\nseen from the camera: azimuth 0\u00b0 is the camera's side, 90\u00b0 screen right,\n180\u00b0 behind the subject, 270\u00b0 screen left; elevation 90\u00b0 is straight\nabove, \u221290\u00b0 straight below.",
+                                    "properties": {
+                                      "azimuth": {
+                                        "exclusiveMaximum": 360,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "colour": {
+                                        "type": "string"
+                                      },
+                                      "elevation": {
+                                        "maximum": 90,
+                                        "minimum": -90,
+                                        "type": "number"
+                                      },
+                                      "intensity": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "softness": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "azimuth",
+                                      "elevation"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 4,
+                                  "minItems": 1,
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "lights"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "moves": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "palette": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "description": "A preset palette by id, or a custom one (M5.4: extracted from a still).",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "swatches": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8,
+                          "type": "array"
+                        },
+                        "words": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cinema controls by vocabulary id."
+        },
+        "start_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asset id of the first frame."
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "description": "What a spend tool would cost before it runs: the approval card's facts.",
+      "properties": {
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gpu_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "problems": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "enum": [
+                "local",
+                "api"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "generate_image": {
+    "description": "Make pictures. Costs money on hosted models or GPU time on local ones, so the user approves it first. Returns job ids to follow with get_job.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Aspect ratio such as \"16:9\"."
+        },
+        "count": {
+          "description": "How many to make.",
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Put the results in this folder."
+        },
+        "model": {
+          "description": "A model id from list_models, or \"auto\".",
+          "type": "string"
+        },
+        "params": {
+          "description": "Other settings by the model's parameter names (see list_models).",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "prompt": {
+          "description": "What to make. Name elements with @handle; video prompts take #move tokens.",
+          "type": "string"
+        },
+        "references": {
+          "description": "Asset ids of reference pictures.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shot": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "description": "The cinema controls of one shot (M5.1). The prompt's tokens, its\nelements and the model's own parameters (aspect, duration, audio) travel\nbeside it in the generation request.",
+              "properties": {
+                "camera": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "aperture": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "focal_length": {
+                      "anyOf": [
+                        {
+                          "maximum": 800,
+                          "minimum": 8,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lens": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "film": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "era": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "genre": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tempo": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "lighting": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preset": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rig": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "description": "A lighting rig (M5.5): one to four lights and the ambient fill.",
+                              "properties": {
+                                "ambient": {
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                "lights": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "description": "One light of a rig (M5.5), placed on a sphere around the subject as\nseen from the camera: azimuth 0\u00b0 is the camera's side, 90\u00b0 screen right,\n180\u00b0 behind the subject, 270\u00b0 screen left; elevation 90\u00b0 is straight\nabove, \u221290\u00b0 straight below.",
+                                    "properties": {
+                                      "azimuth": {
+                                        "exclusiveMaximum": 360,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "colour": {
+                                        "type": "string"
+                                      },
+                                      "elevation": {
+                                        "maximum": 90,
+                                        "minimum": -90,
+                                        "type": "number"
+                                      },
+                                      "intensity": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "softness": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "azimuth",
+                                      "elevation"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 4,
+                                  "minItems": 1,
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "lights"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "moves": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "palette": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "description": "A preset palette by id, or a custom one (M5.4: extracted from a still).",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "swatches": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8,
+                          "type": "array"
+                        },
+                        "words": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cinema controls by vocabulary id."
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "generations": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "job_id",
+              "status"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "model": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "generations",
+        "note"
+      ],
+      "type": "object"
+    },
+    "permission": "spend"
+  },
+  "generate_video": {
+    "description": "Make clips, from text or from a start frame (and an end frame where the model takes one). Costs money or GPU time; the user approves it first.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Aspect ratio such as \"16:9\"."
+        },
+        "audio": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "description": "How many to make.",
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds."
+        },
+        "end_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asset id of the last frame."
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Put the results in this folder."
+        },
+        "model": {
+          "description": "A model id from list_models, or \"auto\".",
+          "type": "string"
+        },
+        "params": {
+          "description": "Other settings by the model's parameter names (see list_models).",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "prompt": {
+          "description": "What to make. Name elements with @handle; video prompts take #move tokens.",
+          "type": "string"
+        },
+        "references": {
+          "description": "Asset ids of reference pictures.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Such as \"720p\"."
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shot": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "description": "The cinema controls of one shot (M5.1). The prompt's tokens, its\nelements and the model's own parameters (aspect, duration, audio) travel\nbeside it in the generation request.",
+              "properties": {
+                "camera": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "aperture": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "focal_length": {
+                      "anyOf": [
+                        {
+                          "maximum": 800,
+                          "minimum": 8,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lens": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "film": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "era": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "genre": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tempo": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                },
+                "lighting": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preset": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rig": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "description": "A lighting rig (M5.5): one to four lights and the ambient fill.",
+                              "properties": {
+                                "ambient": {
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                "lights": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "description": "One light of a rig (M5.5), placed on a sphere around the subject as\nseen from the camera: azimuth 0\u00b0 is the camera's side, 90\u00b0 screen right,\n180\u00b0 behind the subject, 270\u00b0 screen left; elevation 90\u00b0 is straight\nabove, \u221290\u00b0 straight below.",
+                                    "properties": {
+                                      "azimuth": {
+                                        "exclusiveMaximum": 360,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "colour": {
+                                        "type": "string"
+                                      },
+                                      "elevation": {
+                                        "maximum": 90,
+                                        "minimum": -90,
+                                        "type": "number"
+                                      },
+                                      "intensity": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "softness": {
+                                        "maximum": 1,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "azimuth",
+                                      "elevation"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 4,
+                                  "minItems": 1,
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "lights"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "moves": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "palette": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "description": "A preset palette by id, or a custom one (M5.4: extracted from a still).",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "swatches": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8,
+                          "type": "array"
+                        },
+                        "words": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cinema controls by vocabulary id."
+        },
+        "start_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asset id of the first frame."
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "generations": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "job_id",
+              "status"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "model": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "generations",
+        "note"
+      ],
+      "type": "object"
+    },
+    "permission": "spend"
+  },
+  "get_asset": {
+    "description": "Everything known about one asset: caption, notes, and how it was made.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio"
+          ],
+          "type": "string"
+        },
+        "liked": {
+          "type": "boolean"
+        },
+        "made_with": {
+          "anyOf": [
+            {
+              "properties": {
+                "end_frame": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "generation_id": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "params": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "references": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "seed": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "start_frame": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "generation_id",
+                "model",
+                "prompt",
+                "seed",
+                "params",
+                "references",
+                "start_frame",
+                "end_frame"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "preview_url": {
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "caption",
+        "tags",
+        "width",
+        "height",
+        "duration",
+        "project_id",
+        "folder_id",
+        "liked",
+        "model",
+        "prompt",
+        "created_at",
+        "notes",
+        "preview_url",
+        "made_with"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "get_job": {
+    "description": "The state of a generation job and its results (asset ids). Set wait_seconds to wait for it to finish.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "generation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Or a generation id."
+        },
+        "job_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A job id from a generate tool."
+        },
+        "wait_seconds": {
+          "description": "Wait up to this long for it to finish.",
+          "maximum": 300,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished": {
+          "type": "boolean"
+        },
+        "generations": {
+          "items": {
+            "properties": {
+              "asset_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "asset_id",
+              "error"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "job_id": {
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "progress": {
+          "type": "number"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "state",
+        "progress",
+        "message",
+        "error",
+        "finished",
+        "generations"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "list_elements": {
+    "description": "The characters, locations and props usable here (this project's and global ones), with their @handles, descriptions and pictures.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "character",
+                "location",
+                "prop"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Name, handle or words."
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "elements": {
+          "items": {
+            "properties": {
+              "category": {
+                "enum": [
+                  "character",
+                  "location",
+                  "prop",
+                  "auto"
+                ],
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "handle": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "pictures": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "project_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "ready"
+                ],
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "handle",
+              "name",
+              "category",
+              "status",
+              "description",
+              "pictures",
+              "project_id",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "elements"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "list_folders": {
+    "description": "The project's folders (or the global library's) with their asset counts.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "folders": {
+          "items": {
+            "properties": {
+              "asset_count": {
+                "type": "integer"
+              },
+              "color": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "project_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "color",
+              "asset_count",
+              "project_id"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "folders"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "list_models": {
+    "description": "The image and video models this app can run now, with their settings, reference limits and prices.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "available_only": {
+          "description": "Only models that can run now.",
+          "type": "boolean"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "image",
+                "video"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "models": {
+          "items": {
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "capabilities": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "description": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "max_references": {
+                "type": "integer"
+              },
+              "modes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "items": {
+                  "properties": {
+                    "default": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "max": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "min": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "runtime": {
+                "enum": [
+                  "local",
+                  "api"
+                ],
+                "type": "string"
+              },
+              "test_double": {
+                "type": "boolean"
+              },
+              "usd_each": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "why_unavailable": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "description",
+              "modes",
+              "runtime",
+              "available",
+              "why_unavailable",
+              "capabilities",
+              "max_references",
+              "params",
+              "usd_each",
+              "test_double"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "models",
+        "note"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "make_keyframes": {
+    "description": "Make keyframe pictures for planned shots of the storyboard (all planned shots when none are named). Costs money or GPU time; the user approves it first.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "description": "Keyframes per shot to choose from.",
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "shot_ids": {
+          "description": "Shots to make keyframes for; empty for every planned shot.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "generations": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shot_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "job_id",
+              "shot_id"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        },
+        "problems": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "shot_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "shot_ids",
+        "generations",
+        "problems",
+        "note"
+      ],
+      "type": "object"
+    },
+    "permission": "spend"
+  },
+  "move_assets": {
+    "description": "Move assets into a folder of the project, or to its top level.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The destination folder; none for the project's top level."
+        }
+      },
+      "required": [
+        "asset_ids"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "moved": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "moved"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  },
+  "read_brief": {
+    "description": "The project's name, description and brief (markdown).",
+    "input": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "brief": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "name",
+        "description",
+        "brief"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "read_shot_list": {
+    "description": "The project's storyboard: scenes and their shots in order, with each shot's status, keyframes and clips.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "scenes": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "shots": {
+                "items": {
+                  "properties": {
+                    "approved_keyframe": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "clips": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "keyframes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "prompt",
+                    "notes",
+                    "duration",
+                    "status",
+                    "keyframes",
+                    "approved_keyframe",
+                    "clips"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "summary",
+              "shots"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "unplaced": {
+          "items": {
+            "properties": {
+              "approved_keyframe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "clips": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "keyframes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "prompt",
+              "notes",
+              "duration",
+              "status",
+              "keyframes",
+              "approved_keyframe",
+              "clips"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scenes",
+        "unplaced"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "search_assets": {
+    "description": "Find pictures, clips and sounds in the library by words, kind, folder or likes. Returns short descriptions with ids; use view_image to look at one.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this folder of the project."
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "image",
+                "video",
+                "audio"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "liked": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Words to find in names, captions, tags, notes and prompts. Also takes type:image, model:<id>, is:liked, after:2026-01-01, before:\u2026"
+        },
+        "where": {
+          "description": "This project's assets, the global library's, or both.",
+          "enum": [
+            "project",
+            "global",
+            "both"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "items": {
+          "items": {
+            "description": "An asset as a model needs to know it.",
+            "properties": {
+              "caption": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "folder_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "image",
+                  "video",
+                  "audio"
+                ],
+                "type": "string"
+              },
+              "liked": {
+                "type": "boolean"
+              },
+              "model": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "project_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "prompt": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "width": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "caption",
+              "tags",
+              "width",
+              "height",
+              "duration",
+              "project_id",
+              "folder_id",
+              "liked",
+              "model",
+              "prompt",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "items"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "update_brief": {
+    "description": "Add to the project's brief (append) or rewrite it (replace).",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "description": "append adds the text as new paragraphs at the end.",
+          "enum": [
+            "replace",
+            "append"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "description": "Markdown.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "brief": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "name",
+        "description",
+        "brief"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  },
+  "update_element": {
+    "description": "Change an element's name, description, category, readiness or pictures.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "add_pictures": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "character",
+                "location",
+                "prop"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "element": {
+          "description": "The element's id or @handle.",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "primary_picture": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An asset id (one of its pictures) to put first."
+        },
+        "ready": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remove_pictures": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": "array"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "category": {
+          "enum": [
+            "character",
+            "location",
+            "prop",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pictures": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "ready"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "handle",
+        "name",
+        "category",
+        "status",
+        "description",
+        "pictures",
+        "project_id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  },
+  "use_skill": {
+    "description": "Start following one of the skills listed in your instructions (by name); returns its steps.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "A skill's name from the Skills list.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "instructions": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "instructions"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "view_image": {
+    "description": "Look at a picture (or a clip's poster frame). The image is attached to the result so you can see it.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "asset": {
+          "description": "An asset as a model needs to know it.",
+          "properties": {
+            "caption": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "duration": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "image",
+                "video",
+                "audio"
+              ],
+              "type": "string"
+            },
+            "liked": {
+              "type": "boolean"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "project_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "prompt": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "caption",
+            "tags",
+            "width",
+            "height",
+            "duration",
+            "project_id",
+            "folder_id",
+            "liked",
+            "model",
+            "prompt",
+            "created_at"
+          ],
+          "type": "object"
+        },
+        "preview_url": {
+          "type": "string"
+        },
+        "shown": {
+          "enum": [
+            "image",
+            "poster_frame"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset",
+        "shown",
+        "preview_url"
+      ],
+      "type": "object"
+    },
+    "permission": "read"
+  },
+  "write_shot_list": {
+    "description": "Write the project's storyboard as scenes of planned shots (title, prompt with @elements and #moves, notes, duration, cinema controls). Planned shots get keyframes later; nothing is generated now.",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "keyframe_model": {
+          "type": "string"
+        },
+        "mode": {
+          "description": "replace: the list becomes the storyboard (shots that already have pictures are kept aside); append: the scenes are added after the existing ones.",
+          "enum": [
+            "replace",
+            "append"
+          ],
+          "type": "string"
+        },
+        "scenes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "shots": {
+                "items": {
+                  "additionalProperties": false,
+                  "description": "One shot of a shot list.",
+                  "properties": {
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "maximum": 30,
+                          "minimum": 1,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Planned clip length in seconds."
+                    },
+                    "notes": {
+                      "description": "Action, dialogue and intent: what the shot is for.",
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "description": "What the camera sees, as an image or video prompt. Name elements with @handle and camera moves with #move.",
+                      "type": "string"
+                    },
+                    "spec": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "description": "The cinema controls of one shot (M5.1). The prompt's tokens, its\nelements and the model's own parameters (aspect, duration, audio) travel\nbeside it in the generation request.",
+                          "properties": {
+                            "camera": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "aperture": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "body": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "focal_length": {
+                                  "anyOf": [
+                                    {
+                                      "maximum": 800,
+                                      "minimum": 8,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "lens": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "film": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "era": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "genre": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "tempo": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "lighting": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "description": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "label": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "preset": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "rig": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "description": "A lighting rig (M5.5): one to four lights and the ambient fill.",
+                                          "properties": {
+                                            "ambient": {
+                                              "maximum": 1,
+                                              "minimum": 0,
+                                              "type": "number"
+                                            },
+                                            "lights": {
+                                              "items": {
+                                                "additionalProperties": false,
+                                                "description": "One light of a rig (M5.5), placed on a sphere around the subject as\nseen from the camera: azimuth 0\u00b0 is the camera's side, 90\u00b0 screen right,\n180\u00b0 behind the subject, 270\u00b0 screen left; elevation 90\u00b0 is straight\nabove, \u221290\u00b0 straight below.",
+                                                "properties": {
+                                                  "azimuth": {
+                                                    "exclusiveMaximum": 360,
+                                                    "minimum": 0,
+                                                    "type": "number"
+                                                  },
+                                                  "colour": {
+                                                    "type": "string"
+                                                  },
+                                                  "elevation": {
+                                                    "maximum": 90,
+                                                    "minimum": -90,
+                                                    "type": "number"
+                                                  },
+                                                  "intensity": {
+                                                    "maximum": 1,
+                                                    "minimum": 0,
+                                                    "type": "number"
+                                                  },
+                                                  "softness": {
+                                                    "maximum": 1,
+                                                    "minimum": 0,
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "azimuth",
+                                                  "elevation"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              "maxItems": 4,
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": [
+                                            "lights"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "moves": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 6,
+                              "type": "array"
+                            },
+                            "palette": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "description": "A preset palette by id, or a custom one (M5.4: extracted from a still).",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "label": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "swatches": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "maxItems": 8,
+                                      "type": "array"
+                                    },
+                                    "words": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Cinema controls (film, camera, moves, palette, lighting) by vocabulary id."
+                    },
+                    "title": {
+                      "description": "A few words naming the shot.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "prompt"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 40,
+                "minItems": 1,
+                "type": "array"
+              },
+              "summary": {
+                "description": "Where and when, and what happens.",
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "shots"
+            ],
+            "type": "object"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "type": "array"
+        },
+        "video_model": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenes"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "scenes": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "shots": {
+                "items": {
+                  "properties": {
+                    "approved_keyframe": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "clips": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "keyframes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "prompt",
+                    "notes",
+                    "duration",
+                    "status",
+                    "keyframes",
+                    "approved_keyframe",
+                    "clips"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "summary",
+              "shots"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "unplaced": {
+          "items": {
+            "properties": {
+              "approved_keyframe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "clips": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "keyframes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "prompt",
+              "notes",
+              "duration",
+              "status",
+              "keyframes",
+              "approved_keyframe",
+              "clips"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scenes",
+        "unplaced"
+      ],
+      "type": "object"
+    },
+    "permission": "write"
+  }
+}

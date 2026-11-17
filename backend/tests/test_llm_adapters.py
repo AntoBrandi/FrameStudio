@@ -298,3 +298,19 @@ def test_prices_pick_the_longest_prefix_and_fall_back_high() -> None:
     assert rate_for("nobody", "x") is None
     usage = Usage(input_tokens=1_000_000, output_tokens=1_000_000, cache_read_tokens=1_000_000)
     assert rate_for("anthropic", "claude-opus-5-5").cost(usage) == pytest.approx(24.2)  # type: ignore[union-attr]
+
+
+async def test_reasoning_summaries_are_asked_for_when_wanted() -> None:
+    """The Director asks for readable reasoning (M6.3): OpenAI's summary and
+    Gemini's thoughts; nothing changes for other callers."""
+    llm, replay = adapter("openai", "structured")
+    request = ask("openai", Message.user("Plan it"), response_schema=SCHEMA, reasoning_summary=True)
+    await llm.complete(request)
+    assert replay.bodies[0]["reasoning"] == {"summary": "auto"}
+    llm, replay = adapter("google", "structured")
+    await llm.complete(
+        ask("google", Message.user("Plan it"), response_schema=SCHEMA, reasoning_summary=True)
+    )
+    thinking = replay.bodies[0]["generationConfig"]["thinkingConfig"]
+    assert either(thinking, "includeThoughts", "include_thoughts") is True
+    assert "thinkingLevel" not in thinking and "thinking_level" not in thinking

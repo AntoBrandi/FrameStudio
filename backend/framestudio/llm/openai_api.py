@@ -136,8 +136,13 @@ class OpenAILLM:
             }
         if is_reasoning(request.model):
             params["include"] = ["reasoning.encrypted_content"]
+            reasoning: dict[str, Any] = {}
             if request.effort:
-                params["reasoning"] = {"effort": request.effort}
+                reasoning["effort"] = request.effort
+            if request.reasoning_summary:
+                reasoning["summary"] = "auto"
+            if reasoning:
+                params["reasoning"] = reasoning
         return params
 
     async def stream(self, request: ChatRequest) -> AsyncIterator[StreamEvent]:
@@ -223,7 +228,13 @@ def _items(message: Message, names: dict[str, str]) -> list[dict[str, Any]]:
                 {"type": "function_call_output", "call_id": part.call_id, "output": output}
             )
     if content:
-        items.insert(0, {"role": message.role, "content": content})
+        entry = {"role": message.role, "content": content}
+        if any(isinstance(p, ToolResult) for p in message.parts):
+            # Function outputs must follow their calls; pictures a tool
+            # returned (view_image) come after them.
+            items.append(entry)
+        else:
+            items.insert(0, entry)
     return items
 
 

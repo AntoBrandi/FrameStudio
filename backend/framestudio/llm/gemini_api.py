@@ -118,8 +118,11 @@ class GeminiLLM:
         if request.response_schema is not None:
             config.response_mime_type = "application/json"
             config.response_json_schema = strict_schema(request.response_schema)
-        if request.effort:
-            config.thinking_config = types.ThinkingConfig(thinking_level=_LEVEL[request.effort])
+        if request.effort or request.reasoning_summary:
+            config.thinking_config = types.ThinkingConfig(
+                thinking_level=_LEVEL[request.effort] if request.effort else None,
+                include_thoughts=True if request.reasoning_summary else None,
+            )
         return config
 
     def contents(self, request: ChatRequest) -> list[types.Content]:

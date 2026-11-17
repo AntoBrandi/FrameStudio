@@ -698,6 +698,156 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/director/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Director Sessions */
+    get: operations["list_director_sessions"];
+    put?: never;
+    /** Create Director Session */
+    post: operations["create_director_session"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/director/sessions/{session_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Director Session */
+    get: operations["get_director_session"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Patch Director Session */
+    patch: operations["patch_director_session"];
+    trace?: never;
+  };
+  "/api/director/sessions/{session_id}/calls/{call_id}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer Director Call
+     * @description Answer (or skip) the Director's questions.
+     */
+    post: operations["answer_director_call"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/director/sessions/{session_id}/calls/{call_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve Director Call
+     * @description Approve (or decline) a spend tool call the Director wants to make.
+     */
+    post: operations["approve_director_call"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/director/sessions/{session_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel Director Session */
+    post: operations["cancel_director_session"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/director/sessions/{session_id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send Director Message
+     * @description Write to the Director; it answers in the background.
+     */
+    post: operations["send_director_message"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/director/sessions/{session_id}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Retry Director Session */
+    post: operations["retry_director_session"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/director/skills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Director Skills
+     * @description Bundled and user skills; ``/name`` in a message starts one (M6.4).
+     */
+    get: operations["list_director_skills"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/elements": {
     parameters: {
       query?: never;
@@ -1632,6 +1782,118 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/projects/{project_id}/storyboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Storyboard */
+    get: operations["get_storyboard"];
+    /**
+     * Write Storyboard
+     * @description Write a shot list (as the Director's write_shot_list tool does).
+     */
+    put: operations["write_storyboard"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/projects/{project_id}/storyboard/animate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Animate Storyboard
+     * @description A clip for every shot with an approved keyframe (or the shots named).
+     */
+    post: operations["animate_storyboard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/projects/{project_id}/storyboard/animate/estimate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Estimate Storyboard Animation */
+    post: operations["estimate_storyboard_animation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/projects/{project_id}/storyboard/keyframes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make Storyboard Keyframes
+     * @description Keyframes for every planned shot (or the shots named).
+     */
+    post: operations["make_storyboard_keyframes"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/projects/{project_id}/storyboard/keyframes/estimate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Estimate Storyboard Keyframes */
+    post: operations["estimate_storyboard_keyframes"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/projects/{project_id}/storyboard/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Order Storyboard */
+    post: operations["order_storyboard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/projects/{project_id}/trash": {
     parameters: {
       query?: never;
@@ -1854,6 +2116,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/shots/{shot_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve Shot Keyframe */
+    post: operations["approve_shot_keyframe"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/shots/{shot_id}/extend": {
     parameters: {
       query?: never;
@@ -1894,6 +2173,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/shots/{shot_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject Shot Keyframe */
+    post: operations["reject_shot_keyframe"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/storage": {
     parameters: {
       query?: never;
@@ -1922,6 +2218,66 @@ export interface paths {
     get: operations["system_info"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tools": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Tools
+     * @description Every tool with its permission class and argument schema.
+     */
+    get: operations["list_tools"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tools/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Call Tool
+     * @description Run one tool with these arguments; the result is the tool's output.
+     */
+    post: operations["call_tool"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tools/{name}/estimate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Estimate Tool
+     * @description What the call would cost (spend tools), without running it.
+     */
+    post: operations["estimate_tool"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1994,6 +2350,26 @@ export interface components {
       video_params?: {
         [key: string]: unknown;
       } | null;
+    };
+    /** Answer */
+    Answer: {
+      /**
+       * Choices
+       * @default []
+       */
+      choices?: string[];
+      /** Question */
+      question: string;
+      /**
+       * Skipped
+       * @default false
+       */
+      skipped?: boolean;
+      /**
+       * Text
+       * @default
+       */
+      text?: string;
     };
     /**
      * AppSettings
@@ -2132,6 +2508,11 @@ export interface components {
       /** Theme */
       theme?: ("dark" | "light" | "system") | null;
     };
+    /** Approve */
+    Approve: {
+      /** Asset Id */
+      asset_id: string | null;
+    };
     /** AssetFacets */
     AssetFacets: {
       /** Kinds */
@@ -2245,6 +2626,34 @@ export interface components {
       notes?: string | null;
       /** Original Name */
       original_name?: string | null;
+    };
+    /** BatchEstimate */
+    BatchEstimate: {
+      /** Cost Usd */
+      cost_usd: number | null;
+      /** Generations */
+      generations: number;
+      /** Gpu Seconds */
+      gpu_seconds: number | null;
+      /** Ok */
+      ok: boolean;
+      /** Problems */
+      problems: string[];
+      /** Seconds */
+      seconds: number | null;
+      /** Shot Ids */
+      shot_ids: string[];
+      /** Summary */
+      summary: string;
+    };
+    /** BatchResult */
+    BatchResult: {
+      /** Generations */
+      generations: components["schemas"]["Started"][];
+      /** Problems */
+      problems: string[];
+      /** Shot Ids */
+      shot_ids: string[];
     };
     /** Body_import_elements */
     Body_import_elements: {
@@ -2367,6 +2776,302 @@ export interface components {
     DescribeRequest: {
       /** Asset Ids */
       asset_ids: string[];
+    };
+    /** DirectorAnswers */
+    DirectorAnswers: {
+      /** Answers */
+      answers?: components["schemas"]["Answer"][];
+      /**
+       * Skip
+       * @default false
+       */
+      skip?: boolean;
+    };
+    /** DirectorApproval */
+    DirectorApproval: {
+      /** Approve */
+      approve: boolean;
+      /** Note */
+      note?: string | null;
+    };
+    /** DirectorCallOut */
+    DirectorCallOut: {
+      /** Arguments */
+      arguments: {
+        [key: string]: unknown;
+      };
+      /** Call Id */
+      call_id: string;
+      /** Cost Usd */
+      cost_usd: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error */
+      error: string | null;
+      estimate: components["schemas"]["SpendEstimate"] | null;
+      /** Finished At */
+      finished_at: string | null;
+      /** Gpu Seconds */
+      gpu_seconds: number;
+      /** Id */
+      id: string;
+      /** Images */
+      images: string[];
+      /** Name */
+      name: string;
+      /**
+       * Permission
+       * @enum {string}
+       */
+      permission: "read" | "write" | "spend";
+      /** Result */
+      result: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "approval" | "question" | "approved" | "running" | "done" | "error" | "denied" | "cancelled";
+    };
+    /** DirectorMessageIn */
+    DirectorMessageIn: {
+      /** Asset Ids */
+      asset_ids?: string[];
+      /** Text */
+      text: string;
+    };
+    /** DirectorMessageOut */
+    DirectorMessageOut: {
+      /** Cost Usd */
+      cost_usd: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Id */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "user" | "assistant" | "results" | "notice";
+      /** Model */
+      model: string | null;
+      /** Parts */
+      parts: components["schemas"]["DirectorPart"][];
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "user" | "assistant";
+      /** Seq */
+      seq: number;
+      /** Stop Reason */
+      stop_reason: string | null;
+      /** Tool Calls */
+      tool_calls: components["schemas"]["DirectorCallOut"][];
+      usage: components["schemas"]["DirectorTokens"] | null;
+    };
+    /** DirectorPart */
+    DirectorPart: {
+      /** Arguments */
+      arguments?: {
+        [key: string]: unknown;
+      } | null;
+      /** Asset Id */
+      asset_id?: string | null;
+      /** Call Id */
+      call_id?: string | null;
+      /** Content */
+      content?: string | null;
+      /** Is Error */
+      is_error?: boolean | null;
+      /** Name */
+      name?: string | null;
+      /** Text */
+      text?: string | null;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "text" | "reasoning" | "skill" | "image" | "tool_call" | "tool_result";
+    };
+    /** DirectorSessionCreate */
+    DirectorSessionCreate: {
+      /**
+       * Auto Approve
+       * @default false
+       */
+      auto_approve?: boolean;
+      /**
+       * Budget Gpu Minutes
+       * @default 30
+       */
+      budget_gpu_minutes?: number;
+      /**
+       * Budget Usd
+       * @default 2
+       */
+      budget_usd?: number;
+      /**
+       * Model
+       * @default
+       */
+      model?: string;
+      /** Project Id */
+      project_id?: string | null;
+      /**
+       * Title
+       * @default
+       */
+      title?: string;
+    };
+    /** DirectorSessionDetail */
+    DirectorSessionDetail: {
+      /** Archived */
+      archived: boolean;
+      /** Auto Approve */
+      auto_approve: boolean;
+      /** Budget Gpu Minutes */
+      budget_gpu_minutes: number;
+      /** Budget Usd */
+      budget_usd: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Effective Model */
+      effective_model: string | null;
+      /** Error */
+      error: string | null;
+      /** Id */
+      id: string;
+      /** Messages */
+      messages: components["schemas"]["DirectorMessageOut"][];
+      /** Model */
+      model: string;
+      /** Project Id */
+      project_id: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "idle" | "running" | "waiting" | "error";
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      usage: components["schemas"]["DirectorUsage"];
+      /** Waiting */
+      waiting: number;
+    };
+    /** DirectorSessionOut */
+    DirectorSessionOut: {
+      /** Archived */
+      archived: boolean;
+      /** Auto Approve */
+      auto_approve: boolean;
+      /** Budget Gpu Minutes */
+      budget_gpu_minutes: number;
+      /** Budget Usd */
+      budget_usd: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Effective Model */
+      effective_model: string | null;
+      /** Error */
+      error: string | null;
+      /** Id */
+      id: string;
+      /** Model */
+      model: string;
+      /** Project Id */
+      project_id: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "idle" | "running" | "waiting" | "error";
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      usage: components["schemas"]["DirectorUsage"];
+      /** Waiting */
+      waiting: number;
+    };
+    /** DirectorSessionPatch */
+    DirectorSessionPatch: {
+      /** Archived */
+      archived?: boolean | null;
+      /** Auto Approve */
+      auto_approve?: boolean | null;
+      /** Budget Gpu Minutes */
+      budget_gpu_minutes?: number | null;
+      /** Budget Usd */
+      budget_usd?: number | null;
+      /** Model */
+      model?: string | null;
+      /** Title */
+      title?: string | null;
+    };
+    /** DirectorTokens */
+    DirectorTokens: {
+      /**
+       * Cache Read Tokens
+       * @default 0
+       */
+      cache_read_tokens?: number;
+      /**
+       * Cache Write Tokens
+       * @default 0
+       */
+      cache_write_tokens?: number;
+      /**
+       * Input Tokens
+       * @default 0
+       */
+      input_tokens?: number;
+      /**
+       * Output Tokens
+       * @default 0
+       */
+      output_tokens?: number;
+    };
+    /** DirectorUsage */
+    DirectorUsage: {
+      /** Budget Gpu Minutes */
+      budget_gpu_minutes: number;
+      /** Budget Usd */
+      budget_usd: number;
+      /** Generation Cost Usd */
+      generation_cost_usd: number;
+      /** Gpu Seconds */
+      gpu_seconds: number;
+      /** Llm Cost Usd */
+      llm_cost_usd: number;
+      /** Remaining Gpu Minutes */
+      remaining_gpu_minutes: number;
+      /** Remaining Usd */
+      remaining_usd: number;
+      tokens: components["schemas"]["DirectorTokens"];
     };
     /** ElementCreate */
     ElementCreate: {
@@ -3295,6 +4000,16 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** KeyframesRequest */
+    KeyframesRequest: {
+      /**
+       * Count
+       * @default 1
+       */
+      count?: number;
+      /** Shot Ids */
+      shot_ids?: string[];
+    };
     /** LLMModelOut */
     LLMModelOut: {
       /** Context Tokens */
@@ -3736,6 +4451,48 @@ export interface components {
       /** Values */
       values?: (string | number)[] | null;
     };
+    /** PlannedScene */
+    PlannedScene: {
+      /** Shots */
+      shots: components["schemas"]["PlannedShot"][];
+      /**
+       * Summary
+       * @description Where and when, and what happens.
+       * @default
+       */
+      summary?: string;
+      /** Title */
+      title: string;
+    };
+    /**
+     * PlannedShot
+     * @description One shot of a shot list.
+     */
+    PlannedShot: {
+      /**
+       * Duration
+       * @description Planned clip length in seconds.
+       */
+      duration?: number | null;
+      /**
+       * Notes
+       * @description Action, dialogue and intent: what the shot is for.
+       * @default
+       */
+      notes?: string;
+      /**
+       * Prompt
+       * @description What the camera sees, as an image or video prompt. Name elements with @handle and camera moves with #move.
+       */
+      prompt: string;
+      /** @description Cinema controls (film, camera, moves, palette, lighting) by vocabulary id. */
+      spec?: components["schemas"]["ShotSpec"] | null;
+      /**
+       * Title
+       * @description A few words naming the shot.
+       */
+      title: string;
+    };
     /** Preflight */
     Preflight: {
       /** Checks */
@@ -4060,6 +4817,11 @@ export interface components {
         | "apple-48gb"
         | "apple-64gb+";
     };
+    /** Reject */
+    Reject: {
+      /** Asset Id */
+      asset_id: string;
+    };
     /** Resolved */
     Resolved: {
       /** Elements */
@@ -4245,6 +5007,26 @@ export interface components {
        */
       state: "running" | "done" | "failed";
     };
+    /** SceneOrder */
+    SceneOrder: {
+      /** Id */
+      id: string;
+      /** Shot Ids */
+      shot_ids?: string[];
+    };
+    /** SceneOut */
+    SceneOut: {
+      /** Id */
+      id: string;
+      /** Position */
+      position: number;
+      /** Shots */
+      shots: components["schemas"]["ShotOut"][];
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+    };
     /** Section */
     Section: {
       /**
@@ -4365,6 +5147,28 @@ export interface components {
       /** Video Model */
       video_model: string | null;
     };
+    /** ShotListWrite */
+    ShotListWrite: {
+      /**
+       * Keyframe Model
+       * @default auto
+       */
+      keyframe_model?: string;
+      /**
+       * Mode
+       * @description replace: the list becomes the storyboard (shots that already have pictures are kept aside); append: the scenes are added after the existing ones.
+       * @default replace
+       * @enum {string}
+       */
+      mode?: "replace" | "append";
+      /** Scenes */
+      scenes: components["schemas"]["PlannedScene"][];
+      /**
+       * Video Model
+       * @default auto
+       */
+      video_model?: string;
+    };
     /** ShotOut */
     ShotOut: {
       /** Archived */
@@ -4382,6 +5186,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Duration */
+      duration?: number | null;
       /** End Frame Id */
       end_frame_id: string | null;
       /** Folder Id */
@@ -4398,6 +5204,16 @@ export interface components {
       };
       /** Keyframes */
       keyframes: components["schemas"]["GenerationOut"][];
+      /**
+       * Notes
+       * @default
+       */
+      notes?: string;
+      /**
+       * Position
+       * @default 0
+       */
+      position?: number;
       /** Project Id */
       project_id: string | null;
       /** Prompt */
@@ -4409,12 +5225,14 @@ export interface components {
         | components["schemas"]["MoveToken"]
         | components["schemas"]["SkillToken"]
       )[];
+      /** Scene Id */
+      scene_id?: string | null;
       spec: components["schemas"]["ShotSpec"] | null;
       /**
        * Status
        * @enum {string}
        */
-      status: "keyframes" | "choose" | "animating" | "done" | "failed";
+      status: "planned" | "keyframes" | "choose" | "approved" | "animating" | "done" | "failed";
       /** Title */
       title: string;
       /**
@@ -4433,8 +5251,20 @@ export interface components {
     ShotPatch: {
       /** Archived */
       archived?: boolean | null;
+      /** Duration */
+      duration?: number | null;
+      /** Notes */
+      notes?: string | null;
+      /** Prompt */
+      prompt?: string | null;
+      spec?: components["schemas"]["ShotSpec"] | null;
       /** Title */
       title?: string | null;
+    };
+    /** ShotSelection */
+    ShotSelection: {
+      /** Shot Ids */
+      shot_ids?: string[];
     };
     /**
      * ShotSpec
@@ -4450,6 +5280,48 @@ export interface components {
       moves?: string[];
       palette?: components["schemas"]["PaletteSpec"] | null;
     };
+    /** SkillInput */
+    SkillInput: {
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /** Name */
+      name: string;
+      /**
+       * Required
+       * @default false
+       */
+      required?: boolean;
+    };
+    /** SkillOut */
+    SkillOut: {
+      /** Body */
+      body: string;
+      /** Description */
+      description: string;
+      /** Inputs */
+      inputs: components["schemas"]["SkillInput"][];
+      /** Name */
+      name: string;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "bundled" | "user";
+      /** Title */
+      title: string;
+      /** Tools */
+      tools: string[] | null;
+    };
+    /** SkillProblem */
+    SkillProblem: {
+      /** File */
+      file: string;
+      /** Problems */
+      problems: string[];
+    };
     /** SkillToken */
     SkillToken: {
       /** Name */
@@ -4459,6 +5331,52 @@ export interface components {
        * @enum {string}
        */
       type: "skill";
+    };
+    /** SkillsOut */
+    SkillsOut: {
+      /** Folder */
+      folder: string;
+      /** Problems */
+      problems: components["schemas"]["SkillProblem"][];
+      /** Skills */
+      skills: components["schemas"]["SkillOut"][];
+    };
+    /**
+     * SpendEstimate
+     * @description What a spend tool would cost before it runs: the approval card's facts.
+     */
+    SpendEstimate: {
+      /** Cost Usd */
+      cost_usd?: number | null;
+      /** Gpu Seconds */
+      gpu_seconds?: number | null;
+      /** Model */
+      model?: string | null;
+      /** Ok */
+      ok: boolean;
+      /**
+       * Problems
+       * @default []
+       */
+      problems?: string[];
+      /** Runtime */
+      runtime?: ("local" | "api") | null;
+      /** Seconds */
+      seconds?: number | null;
+      /**
+       * Summary
+       * @default
+       */
+      summary?: string;
+    };
+    /** Started */
+    Started: {
+      /** Id */
+      id: string;
+      /** Job Id */
+      job_id: string | null;
+      /** Shot Id */
+      shot_id: string;
     };
     /** StorageReport */
     StorageReport: {
@@ -4486,6 +5404,22 @@ export interface components {
       key: string;
       /** Label */
       label: string;
+    };
+    /** StoryboardOrder */
+    StoryboardOrder: {
+      /** Scenes */
+      scenes: components["schemas"]["SceneOrder"][];
+    };
+    /** StoryboardOut */
+    StoryboardOut: {
+      /** Project Id */
+      project_id: string;
+      /** Scenes */
+      scenes: components["schemas"]["SceneOut"][];
+      /** Unplaced */
+      unplaced: components["schemas"]["ShotOut"][];
+      /** Updated At */
+      updated_at: string | null;
     };
     /** SystemInfo */
     SystemInfo: {
@@ -4613,6 +5547,30 @@ export interface components {
       steps: number;
       /** Width */
       width: number;
+    };
+    /** ToolInfo */
+    ToolInfo: {
+      /** Description */
+      description: string;
+      /** Input Schema */
+      input_schema: {
+        [key: string]: unknown;
+      };
+      /** Interactive */
+      interactive: boolean;
+      /** Name */
+      name: string;
+      /** Needs Project */
+      needs_project: boolean;
+      /** Output Schema */
+      output_schema: {
+        [key: string]: unknown;
+      };
+      /**
+       * Permission
+       * @enum {string}
+       */
+      permission: "read" | "write" | "spend";
     };
     /** ToolStatus */
     ToolStatus: {
@@ -4749,6 +5707,12 @@ export interface components {
       };
       /** Tempos */
       tempos: components["schemas"]["Term"][];
+    };
+    /** WriteResult */
+    WriteResult: {
+      storyboard: components["schemas"]["StoryboardOut"];
+      /** Warnings */
+      warnings: string[];
     };
   };
   responses: never;
@@ -6176,6 +7140,439 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_director_sessions: {
+    parameters: {
+      query?: {
+        /** @description A project id, or 'none' */
+        project_id?: string | null;
+        archived?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_director_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DirectorSessionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_director_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  patch_director_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DirectorSessionPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  answer_director_call: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DirectorAnswers"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_director_call: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DirectorApproval"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_director_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_director_message: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DirectorMessageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  retry_director_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DirectorSessionDetail"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Busy, or not waiting for this */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_director_skills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SkillsOut"];
         };
       };
     };
@@ -8307,6 +9704,296 @@ export interface operations {
       };
     };
   };
+  get_storyboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StoryboardOut"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  write_storyboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShotListWrite"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WriteResult"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  animate_storyboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShotSelection"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchResult"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  estimate_storyboard_animation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShotSelection"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchEstimate"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  make_storyboard_keyframes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KeyframesRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchResult"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  estimate_storyboard_keyframes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KeyframesRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchEstimate"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  order_storyboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoryboardOrder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StoryboardOut"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   trash_project: {
     parameters: {
       query?: never;
@@ -8814,6 +10501,48 @@ export interface operations {
       };
     };
   };
+  approve_shot_keyframe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shot_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Approve"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShotOut"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   extend_shot: {
     parameters: {
       query?: never;
@@ -8898,6 +10627,48 @@ export interface operations {
       };
     };
   };
+  reject_shot_keyframe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        shot_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reject"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShotOut"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   storage: {
     parameters: {
       query?: never;
@@ -8935,6 +10706,160 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["SystemInfo"];
         };
+      };
+    };
+  };
+  list_tools: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ToolInfo"][];
+        };
+      };
+    };
+  };
+  call_tool: {
+    parameters: {
+      query?: {
+        /** @description The project the call works in */
+        project_id?: string | null;
+      };
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description spend_cap */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description needs_session */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  estimate_tool: {
+    parameters: {
+      query?: {
+        /** @description The project the call works in */
+        project_id?: string | null;
+      };
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpendEstimate"];
+        };
+      };
+      /** @description spend_cap */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description needs_session */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

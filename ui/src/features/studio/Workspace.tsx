@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Bot, Download, LayoutPanelTop, ScanText, Trash2, Workflow, X } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Download, ScanText, Trash2, Workflow } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,14 +8,17 @@ import { $api, type AssetOut, errorMessage, fetchClient, type Schemas } from "@/
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/misc";
 import { ElementsPage, type ElementsSearch } from "@/features/elements/ElementsPage";
+import { DirectorPanel } from "@/features/director/DirectorPanel";
 import { Composer } from "@/features/generate/Composer";
 import { useComposerStore } from "@/features/generate/store";
+import { parsePrompt } from "@/features/generate/tokens";
 import { invalidateLibrary, type ProjectDetail, useFolders } from "@/features/library/api";
 import { LibraryView } from "@/features/library/LibraryView";
 import { cn } from "@/lib/utils";
 import { NotFound } from "@/pages/LibraryPages";
 import { BriefEditor } from "./Brief";
 import { ShotsTray } from "@/features/shots/ShotsTray";
+import { StoryboardView } from "@/features/storyboard/Storyboard";
 import { InProgress } from "./InProgress";
 import { projectExportUrl } from "./projects";
 
@@ -204,57 +207,15 @@ function ProjectElements({ projectId }: { projectId: string }) {
 }
 
 /** A tool that arrives with a later step. */
-function ToolPlaceholder({ tool }: { tool: "storyboard" | "canvas" }) {
+function ToolPlaceholder({ tool }: { tool: "canvas" }) {
   const { t } = useTranslation();
-  const Icon = tool === "storyboard" ? LayoutPanelTop : Workflow;
+  const Icon = Workflow;
   return (
     <div className="mx-auto flex max-w-xl flex-col items-start gap-3 px-6 py-16" data-testid={`tool-${tool}`}>
       <Icon className="size-8 text-muted" aria-hidden />
       <h2 className="font-display text-2xl font-bold uppercase">{t(`studio.${tool}`)}</h2>
       <p className="text-muted">{t(`studio.${tool}Soon`)}</p>
     </div>
-  );
-}
-
-/** The Director's place on the right (its chat arrives with M6). */
-function DirectorPanel({ projectId, onClose }: { projectId: string; onClose: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <aside
-      aria-label={t("studio.director")}
-      className="flex w-80 shrink-0 flex-col border-l border-line bg-flat"
-      data-testid="director-panel"
-    >
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <Bot className="size-4 text-tungsten" aria-hidden />
-        <h2 className="font-display text-lg font-semibold uppercase tracking-wide">{t("studio.director")}</h2>
-        <Button variant="ghost" size="icon" className="ml-auto" aria-label={t("shot.close")} onClick={onClose}>
-          <X />
-        </Button>
-      </div>
-      <div className="flex flex-col gap-3 p-4 text-sm">
-        <p>{t("studio.directorSoon")}</p>
-        <p className="text-muted">{t("studio.directorReady")}</p>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/studio/$projectId"
-            params={{ projectId }}
-            search={(prev) => ({ ...prev, tab: "brief" as const })}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            {t("shell.brief")}
-          </Link>
-          <Link
-            to="/studio/$projectId"
-            params={{ projectId }}
-            search={(prev) => ({ ...prev, tab: "elements" as const })}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            {t("nav.elements")}
-          </Link>
-        </div>
-      </div>
-    </aside>
   );
 }
 
@@ -319,12 +280,24 @@ export function ProjectWorkspace({
             view={search.view}
             onView={(view) => setSearch({ view })}
           />
+        ) : tab === "storyboard" ? (
+          <StoryboardView projectId={project.id} onOpenDirector={() => setSearch({ director: true })} />
         ) : (
           <ToolPlaceholder tool={tab} />
         )}
       </div>
       {search.director ? (
-        <DirectorPanel projectId={project.id} onClose={() => setSearch({ director: undefined })} />
+        <DirectorPanel
+          projectId={project.id}
+          onClose={() => setSearch({ director: undefined })}
+          onUsePrompt={(text) => {
+            void parsePrompt({ text }, project.id).then(({ tokens }) => {
+              const store = useComposerStore.getState();
+              store.setDraft(store.studioMode, tokens);
+              setSearch({ tab: "assets" });
+            });
+          }}
+        />
       ) : null}
     </div>
   );

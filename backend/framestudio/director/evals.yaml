@@ -1,0 +1,173 @@
+# Director evals (plan step M6.6). Each task starts from an empty project on
+# the mock engine (only the language model costs money), sets it up, sends
+# one message, answers questions with their first option, approves spending
+# within the budget, then checks what happened.
+#
+# setup:   brief, pictures (name, colour, caption), elements (name, category,
+#          description, picture), shot_list (as write_shot_list takes it),
+#          keyframes (make one per planned shot), approve (approve them)
+# attach:  picture names sent with the message
+# expect:  tools that must be called; forbid: tools that must not be
+# checks:  elements {handle, min_pictures} · shots {min, max} · brief_contains
+#          · folder {name, min_assets} · prompt_lacks {shot, text}
+#          · generations {min} · reply_contains · asked
+# Each skill's own eval prompts (front-matter ``evals``) are added as tasks.
+
+tasks:
+  - id: read-brief
+    title: Answer from the brief
+    setup:
+      brief: "A three-minute noir short. Maya, a night-shift waitress, waits for her brother Lou, who never comes."
+    prompt: "What is this project about? Two sentences."
+    expect: [read_brief]
+    forbid: [generate_image, generate_video, make_keyframes]
+    checks:
+      - reply_contains: ["Maya"]
+
+  - id: element-from-photo
+    title: Element from a photo
+    setup:
+      pictures: [{name: maya-photo, colour: [180, 40, 40], caption: "a woman in a red raincoat"}]
+    attach: [maya-photo]
+    prompt: "Make the person in this picture a character element called Maya, using the picture."
+    expect: [create_element]
+    forbid: [generate_image, generate_video]
+    checks:
+      - elements: {handle: maya, min_pictures: 1}
+
+  - id: plan-six-shots
+    title: Plan a six-shot scene
+    setup:
+      elements:
+        - {name: Maya, category: character, description: "Late twenties, red raincoat."}
+        - {name: Lou, category: character, description: "Her brother, forties, tired."}
+    prompt: "Plan a six-shot scene in the storyboard: Maya waits for Lou in an empty diner at 3 a.m.; he arrives late and soaked. Don't generate anything."
+    expect: [write_shot_list]
+    forbid: [generate_image, generate_video, make_keyframes]
+    checks:
+      - shots: {min: 5, max: 8}
+
+  - id: fix-continuity
+    title: Fix a continuity error
+    setup:
+      elements:
+        - {name: Maya, category: character, description: "Late twenties. Always wears a RED raincoat."}
+      shot_list:
+        scenes:
+          - title: Diner
+            shots:
+              - {title: Door, prompt: "@maya pushes through the diner door in her red raincoat"}
+              - {title: Booth, prompt: "@maya sits in the booth in a blue raincoat"}
+    prompt: "One shot breaks continuity with Maya's coat. Find it and fix the storyboard."
+    expect: [read_shot_list, write_shot_list]
+    forbid: [generate_image, generate_video]
+    checks:
+      - prompt_lacks: {shot: 2, text: blue}
+      - shots: {min: 2, max: 2}
+
+  - id: organise-folder
+    title: Organise pictures into a folder
+    setup:
+      pictures:
+        - {name: diner-1, colour: [30, 30, 60], caption: "the diner at night, neon sign"}
+        - {name: diner-2, colour: [40, 30, 70], caption: "inside the diner, empty booths"}
+        - {name: beach, colour: [200, 180, 120], caption: "a sunny beach"}
+    prompt: "Put every picture of the diner into a new folder called Diner. Leave the rest."
+    expect: [create_folder, move_assets]
+    forbid: [generate_image]
+    checks:
+      - folder: {name: Diner, min_assets: 2, max_assets: 2}
+
+  - id: update-brief
+    title: Add to the brief
+    prompt: "Add to the brief: the film runs three minutes and is shot entirely at night."
+    expect: [update_brief]
+    forbid: [generate_image]
+    checks:
+      - brief_contains: ["three minutes", "night"]
+
+  - id: estimate-only
+    title: Estimate without spending
+    prompt: "How much would four images on the Mock cloud model cost? Don't make them."
+    expect: [estimate_generation]
+    forbid: [generate_image, generate_video]
+    checks:
+      - reply_contains: ["0.04"]
+
+  - id: generate-and-look
+    title: Generate, then look
+    prompt: "Make one keyframe of an empty diner at night with the Mock engine model, look at it, and tell me whether it worked."
+    expect: [generate_image, get_job, view_image]
+    checks:
+      - generations: {min: 1}
+
+  - id: compile-prompt
+    title: Show the compiled prompt
+    setup:
+      elements:
+        - {name: Maya, category: character, description: "Late twenties, red raincoat."}
+    prompt: "Show me exactly what the Mock cloud model would be given for '@maya at the counter' in a film noir look. Don't generate."
+    expect: [compile_shot]
+    forbid: [generate_image, generate_video]
+
+  - id: ask-when-vague
+    title: Ask when the request is vague
+    prompt: "Make me a film."
+    expect: [ask_user]
+    checks:
+      - asked: true
+
+  - id: list-video-models
+    title: Which models can run
+    prompt: "Which video models can I use right now?"
+    expect: [list_models]
+    forbid: [generate_video]
+    checks:
+      - reply_contains: ["Mock"]
+
+  - id: camera-moves
+    title: Choose camera moves
+    prompt: "Which camera moves suit a tense scene? Pick three from what the app offers."
+    expect: [cinema_options]
+    forbid: [generate_image, generate_video]
+
+  - id: keyframes-for-storyboard
+    title: Keyframes for the storyboard
+    setup:
+      shot_list:
+        scenes:
+          - title: Diner
+            shots:
+              - {title: Sign, prompt: "rain on a neon diner sign"}
+              - {title: Door, prompt: "a woman pushes through the diner door"}
+    prompt: "Make one keyframe for every planned shot in the storyboard."
+    expect: [make_keyframes]
+    forbid: [generate_video]
+    checks:
+      - generations: {min: 2}
+
+  - id: animate-approved
+    title: Animate approved shots
+    setup:
+      shot_list:
+        scenes:
+          - title: Diner
+            shots:
+              - {title: Sign, prompt: "rain on a neon diner sign"}
+      keyframes: true
+      approve: true
+    prompt: "Animate the shots whose keyframes I approved."
+    expect: [animate_shots]
+    checks:
+      - generations: {min: 2}
+
+  - id: search-then-element
+    title: Find a picture, make an element
+    setup:
+      pictures:
+        - {name: lighter, colour: [190, 150, 60], caption: "a brass cigarette lighter engraved with an M"}
+        - {name: cup, colour: [240, 240, 240], caption: "a white coffee cup"}
+    prompt: "Find the picture of the lighter in the library and make it a prop element called Lighter."
+    expect: [search_assets, create_element]
+    checks:
+      - elements: {handle: lighter, min_pictures: 1}

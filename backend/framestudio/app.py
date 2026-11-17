@@ -20,6 +20,7 @@ from framestudio.api import (
     catalog_api,
     cinema_api,
     connections_api,
+    director_api,
     elements_api,
     engines_api,
     hardware_api,
@@ -30,7 +31,9 @@ from framestudio.api import (
     prompts_api,
     setup_api,
     shots_api,
+    storyboard_api,
     system,
+    tools_api,
 )
 from framestudio.catalog import Catalog, load_catalog
 from framestudio.cinema.presets import GradeJob
@@ -40,6 +43,7 @@ from framestudio.connections.registry import host_allowlist
 from framestudio.connections.service import Connections
 from framestudio.db import migrate
 from framestudio.db.session import Database
+from framestudio.director.runtime import Director
 from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.engines.comfyui.provider import ComfyProvider
 from framestudio.engines.jobs import EngineInstallJob
@@ -211,6 +215,7 @@ def create_app(
     ]
     services.jobs = JobQueue(services, kinds, lane_limits)
     services.model_library = ModelLibrary(services, services.local_catalog)
+    services.director = Director(services)
     # The local engines (M3.3, M3.8): ComfyUI and stable-diffusion.cpp, or
     # their stand-ins in the offline demo; ``local`` picks one per machine.
     comfy = ComfyEngine(services, fake=config.fake_providers)
@@ -226,12 +231,14 @@ def create_app(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         services.events.bind(asyncio.get_running_loop())
         await services.jobs.start()
+        await services.director.start()
         # Thumbnails for assets made before the library existed (M0 data).
         backfill = asyncio.create_task(asyncio.to_thread(backfill_derived, services))
         log.info("FrameStudio %s ready; data in %s", __version__, paths.root)
         try:
             yield
         finally:
+            await services.director.stop()
             await services.jobs.stop()
             for engine in services.engines.values():
                 await engine.stop()
@@ -265,6 +272,9 @@ def create_app(
         hardware_api.router,
         setup_api.router,
         engines_api.router,
+        tools_api.router,
+        director_api.router,
+        storyboard_api.router,
     ):
         app.include_router(router)
     mount_ui(app, config.resolved_ui_dist())

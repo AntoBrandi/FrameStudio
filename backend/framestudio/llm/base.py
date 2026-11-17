@@ -122,6 +122,9 @@ class ChatRequest:
     effort: Effort | None = None
     #: Mark the stable prefix (system, tools) cacheable where supported.
     cache: bool = True
+    #: Ask for a readable summary of the model's reasoning where the provider
+    #: offers one (it arrives in ``Message.native``; see ``reasoning_text``).
+    reasoning_summary: bool = False
 
 
 @dataclass(frozen=True)
@@ -295,3 +298,34 @@ def last_user_text(messages: Sequence[Message]) -> str:
         if message.role == "user" and message.text:
             return message.text
     return ""
+
+
+def reasoning_text(native: dict[str, Any]) -> str:
+    """The readable reasoning summary in a reply's raw payload, if any:
+    Claude's thinking blocks, OpenAI's reasoning summaries, Gemini's thought
+    parts (or the scripted model's ``reasoning``)."""
+    found: list[str] = []
+    for payload in native.values():
+        if not isinstance(payload, dict):
+            continue
+        if isinstance(payload.get("reasoning"), str):
+            found.append(payload["reasoning"])
+        content = payload.get("content")
+        if isinstance(content, list):  # Claude
+            found += [
+                b.get("thinking", "")
+                for b in content
+                if isinstance(b, dict) and b.get("type") == "thinking"
+            ]
+        elif isinstance(content, dict):  # Gemini
+            found += [
+                p.get("text", "")
+                for p in content.get("parts") or []
+                if isinstance(p, dict) and p.get("thought") and p.get("text")
+            ]
+        for item in payload.get("output") or []:  # OpenAI
+            if isinstance(item, dict) and item.get("type") == "reasoning":
+                found += [
+                    s.get("text", "") for s in item.get("summary") or [] if isinstance(s, dict)
+                ]
+    return "\n\n".join(t.strip() for t in found if t and t.strip())

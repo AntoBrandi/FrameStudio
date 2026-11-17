@@ -46,6 +46,8 @@ class Turn:
     #: Raised instead of answering.
     error: ProviderError | None = None
     usage: Usage | None = None
+    #: A reasoning summary, kept in the reply's ``native`` like real providers do.
+    reasoning: str = ""
 
 
 Script = Turn | Callable[[ChatRequest], Turn]
@@ -110,9 +112,15 @@ def echo(request: ChatRequest) -> Turn:
 def demo(request: ChatRequest) -> Turn:
     """Plausible answers for the app's own features, so the offline demo
     (FRAMESTUDIO_FAKE_PROVIDERS) can be tried end to end without a key."""
+    if any(tool.name == "use_skill" for tool in request.tools):  # the Director
+        from framestudio.director.demo import director_demo
+
+        return director_demo(request)
     schema = request.response_schema or {}
     props = schema.get("properties", {})
     text = last_user_text(request.messages)
+    if "summary" in props:
+        return Turn(text=json.dumps({"summary": "Earlier: " + text[:400]}))
     if "prompt" in props and "changes" in props:
         original = text.rsplit("Prompt to improve:", 1)[-1].strip() or text
         improved = (
@@ -196,6 +204,9 @@ class FakeLLM:
             input_tokens=max(1, prompt_chars // 4), output_tokens=max(1, len(text) // 4)
         )
         message = Message.assistant(text, *calls)
+        if turn.reasoning:
+            # Under its own key: a real adapter never mistakes it for its reply.
+            message = Message("assistant", message.parts, {"fake": {"reasoning": turn.reasoning}})
         yield Done(ChatResponse(message, stop, usage, model=request.model, provider=self.id))
 
     async def complete(self, request: ChatRequest) -> ChatResponse:
