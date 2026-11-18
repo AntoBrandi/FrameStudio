@@ -362,7 +362,25 @@ def cmd_director_evals(args: argparse.Namespace) -> int:
     if args.table:
         print(evals.table(evals.load_results(Path(args.out) if args.out else evals.RESULTS)))
         return 0
-    if args.model == "offline":
+    source = None
+    if args.model.startswith("local/"):
+        # A model on this computer (M6.7): served by llama.cpp from the data
+        # folder that has it installed; the throw-away task apps borrow it.
+        if not args.data_dir:
+            print("Give --data-dir: the data folder where llama.cpp and the model are installed.")
+            return 2
+        from framestudio.app import create_app
+        from framestudio.config import Config
+        from framestudio.llm.local_api import LocalLLM
+        from framestudio.llm.local_check import _Unchecked
+
+        config = Config(
+            data_dir=Path(args.data_dir).expanduser().resolve(), secrets="memory", skip_setup=True
+        )
+        source = create_app(config).state.services
+        local = _Unchecked(LocalLLM(source, source.engines["llamacpp"]))  # type: ignore[arg-type]
+        model, key, factory = args.model, None, lambda: local
+    elif args.model == "offline":
         from framestudio.llm.fake import FakeLLM, demo
 
         model, key, factory = "fake/fake-large", None, lambda: FakeLLM(default=demo)
@@ -370,12 +388,49 @@ def cmd_director_evals(args: argparse.Namespace) -> int:
         model, factory = args.model, None
         provider = model.partition("/")[0]
         key = os.environ.get(f"FRAMESTUDIO_LIVE_{provider.upper()}_KEY")
-        if not key or "/" not in model:
+        if args.toolcalls or not key or "/" not in model:
             print(
                 f"Give --model provider/model and set FRAMESTUDIO_LIVE_{provider.upper()}_KEY "
-                "(or use --model offline for the scripted model)."
+                "(or use --model offline, or local/<model> with --data-dir). The tool-call "
+                "check runs on local and offline models."
             )
             return 2
+
+    async def stop() -> None:
+        if source is not None:
+            await source.engines["llamacpp"].stop()
+
+    if args.toolcalls:
+        from framestudio.director import toolcalls
+
+        print(f"Tool-call check: {len(toolcalls.CASES)} turns on {model}")
+
+        def tick(done: int, total: int) -> None:
+            print(f"  {done}/{total}", end="\r", flush=True)
+
+        async def check_run() -> toolcalls.ToolCheck:
+            try:
+                assert factory is not None
+                return await toolcalls.run_check(factory(), model.partition("/")[2], progress=tick)  # type: ignore[arg-type]
+            finally:
+                await stop()
+
+        check = asyncio.run(check_run()).model_copy(update={"model": model})
+        for turn in check.turns:
+            if not (turn.valid and turn.right):
+                print(f"  {'invalid' if not turn.valid else 'wrong tool'}: {turn.prompt[:60]} "
+                      f"-> {turn.called or 'no call'} {turn.problem or ''}"[:200])  # fmt: skip
+        verdict = "passes" if check.passed else "does not pass"
+        print(
+            f"{model}: {check.valid:.0%} valid calls, {check.right:.0%} right tool, "
+            f"{check.seconds:.0f} s; {verdict} (needs {toolcalls.PASS:.0%})"
+        )
+        if source is not None:
+            print(f"Saved {toolcalls.save(check, source.paths.root / 'director-checks')}")
+        if args.bundle:
+            print(f"Saved {toolcalls.save(check, toolcalls.BUNDLED)}")
+        return 0 if check.passed else 1
+
     print(f"{len(tasks)} tasks on {model}, budget ${args.budget:.2f} (language model only)")
 
     def show(result: evals.TaskResult) -> None:
@@ -383,11 +438,16 @@ def cmd_director_evals(args: argparse.Namespace) -> int:
         mark = "pass" if result.passed else "FAIL"
         print(f"  {mark} {result.id:32} {result.score:4.0%} ${result.cost_usd:.3f} {failed}")
 
-    run = asyncio.run(
-        evals.run_evals(
-            model, tasks, api_key=key, llm_factory=factory, budget_usd=args.budget, progress=show
-        )
-    )
+    async def eval_run() -> evals.EvalRun:
+        try:
+            return await evals.run_evals(
+                model, tasks, api_key=key, llm_factory=factory, budget_usd=args.budget,
+                progress=show,
+            )  # fmt: skip
+        finally:
+            await stop()
+
+    run = asyncio.run(eval_run())
     if args.model == "offline":
         run.model = "offline/scripted"
     path = evals.write_results(run, Path(args.out) if args.out else evals.RESULTS)
@@ -401,6 +461,7 @@ def cmd_director_evals(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("alembic").setLevel(logging.WARNING)
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(prog="framestudio", description="FrameStudio backend")
     parser.add_argument("--version", action="version", version=f"framestudio {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -496,7 +557,8 @@ def main(argv: list[str] | None = None) -> int:
     evals_cmd.add_argument(
         "--model",
         default="offline",
-        help='"provider/model" (key in FRAMESTUDIO_LIVE_<PROVIDER>_KEY) or "offline"',
+        help='"provider/model" (key in FRAMESTUDIO_LIVE_<PROVIDER>_KEY), "local/<model>" '
+        '(with --data-dir) or "offline"',
     )
     evals_cmd.add_argument("--tasks", help="comma-separated task ids (default: all)")
     evals_cmd.add_argument(
@@ -505,6 +567,17 @@ def main(argv: list[str] | None = None) -> int:
     evals_cmd.add_argument("--out", help="results folder (default: the bundled eval_results)")
     evals_cmd.add_argument("--list", action="store_true", help="list the tasks")
     evals_cmd.add_argument("--table", action="store_true", help="print the recorded results")
+    evals_cmd.add_argument(
+        "--toolcalls",
+        action="store_true",
+        help="run the 50-turn tool-call check instead (M6.7: local and offline models)",
+    )
+    evals_cmd.add_argument(
+        "--bundle", action="store_true", help="also save the check with the app (for releases)"
+    )
+    evals_cmd.add_argument(
+        "--data-dir", help="for local/<model>: the data folder with llama.cpp and the model"
+    )
     evals_cmd.set_defaults(func=cmd_director_evals)
 
     args = parser.parse_args(argv)

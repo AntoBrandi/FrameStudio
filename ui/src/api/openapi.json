@@ -1206,6 +1206,19 @@
         "title": "Check",
         "type": "object"
       },
+      "CheckStarted": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "CheckStarted",
+        "type": "object"
+      },
       "ConnectionOut": {
         "properties": {
           "connected": {
@@ -5695,6 +5708,119 @@
           }
         },
         "title": "Limits",
+        "type": "object"
+      },
+      "LocalModelCheck": {
+        "properties": {
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "right": {
+            "title": "Right",
+            "type": "number"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "number"
+          }
+        },
+        "required": [
+          "valid",
+          "right",
+          "passed",
+          "checked_at",
+          "seconds",
+          "source"
+        ],
+        "title": "LocalModelCheck",
+        "type": "object"
+      },
+      "LocalModelOut": {
+        "properties": {
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalModelCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "offered": {
+            "title": "Offered",
+            "type": "boolean"
+          },
+          "variant_id": {
+            "title": "Variant Id",
+            "type": "string"
+          },
+          "vision": {
+            "title": "Vision",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model_id",
+          "variant_id",
+          "name",
+          "vision",
+          "offered",
+          "check"
+        ],
+        "title": "LocalModelOut",
+        "type": "object"
+      },
+      "LocalModels": {
+        "properties": {
+          "engine_installed": {
+            "title": "Engine Installed",
+            "type": "boolean"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/LocalModelOut"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "pass_mark": {
+            "title": "Pass Mark",
+            "type": "number"
+          },
+          "placement": {
+            "title": "Placement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine_installed",
+          "placement",
+          "models",
+          "pass_mark"
+        ],
+        "title": "LocalModels",
         "type": "object"
       },
       "Measurement": {
@@ -14756,6 +14882,74 @@
           }
         },
         "summary": "Enhance",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
+    "/api/llm/local": {
+      "get": {
+        "description": "Language models installed for llama.cpp, whether each passed the\ntool-call check, and where they run on this machine.",
+        "operationId": "get_local_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalModels"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Local Models",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
+    "/api/llm/local/{model_id}/check": {
+      "post": {
+        "description": "Run the tool-call check (50 turns) on a local model, as a job.",
+        "operationId": "check_local_model",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Local Model",
         "tags": [
           "llm"
         ]

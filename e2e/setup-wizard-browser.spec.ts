@@ -72,11 +72,13 @@ for (const machine of LOCAL) {
       await expect(page.getByTestId(`setup-mode-${machine.mode}`)).toHaveAttribute("aria-checked", "true");
       await next(page);
 
-      // The packs for this tier, preselected; the Offline Director is not offered yet.
+      // The packs for this tier, preselected; the Offline Director (M6.7) is offered, not preselected.
       const starter = page.getByTestId("setup-pack-image-starter");
       await expect(starter.getByTestId("setup-pack-check")).toBeChecked();
       await expect(page.getByTestId("setup-pack-edit-tools").getByTestId("setup-pack-check")).toBeChecked();
-      await expect(page.getByTestId("setup-pack-offline-director").getByTestId("setup-pack-check")).toBeDisabled();
+      const director = page.getByTestId("setup-pack-offline-director").getByTestId("setup-pack-check");
+      await expect(director).toBeEnabled();
+      await expect(director).not.toBeChecked();
       await expect(starter.getByTestId("setup-variant-z-image-turbo")).toHaveValue(machine.variant);
       const video = page.getByTestId("setup-pack-video-drafts").getByTestId("setup-pack-check");
       if (await video.isChecked()) {

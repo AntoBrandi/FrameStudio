@@ -38,7 +38,8 @@ describe("setup steps", () => {
     const pack = (engine: string | null) =>
       ({ models: [{ variant: { fit: { engine } } }] }) as unknown as Parameters<typeof packReady>[0];
     expect(packReady(pack("comfyui"))).toBe(true);
-    expect(packReady(pack("llamacpp"))).toBe(false); // the Offline Director arrives with M6.7
+    expect(packReady(pack("llamacpp"))).toBe(true); // the Offline Director (M6.7)
+    expect(packReady(pack("tensorrt"))).toBe(false);
     expect(packReady({ models: [] } as unknown as Parameters<typeof packReady>[0])).toBe(false);
   });
 });

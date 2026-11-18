@@ -47,6 +47,7 @@ from framestudio.director.runtime import Director
 from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.engines.comfyui.provider import ComfyProvider
 from framestudio.engines.jobs import EngineInstallJob
+from framestudio.engines.llamacpp.engine import LlamaEngine
 from framestudio.engines.local import LocalEnginesProvider
 from framestudio.engines.sdcpp.engine import SdcppEngine
 from framestudio.engines.sdcpp.provider import SdcppProvider
@@ -59,6 +60,7 @@ from framestudio.jobs.queue import JobQueue
 from framestudio.library.assets import backfill_derived
 from framestudio.library.describe import DescribeJob
 from framestudio.llm.base import LLMProvider
+from framestudio.llm.local_check import ToolCheckJob
 from framestudio.llm.registry import LLMRegistry
 from framestudio.local_models import LocalCatalog
 from framestudio.local_models import local_catalog as load_local_catalog
@@ -207,6 +209,7 @@ def create_app(
         GenerateRemoteJob(services.providers),
         GenerateHostedJob(services.providers),
         DescribeJob(),
+        ToolCheckJob(),
         GradeJob(),
         DownloadJob(),
         VerifyJob(),
@@ -222,6 +225,10 @@ def create_app(
     sdcpp = SdcppEngine(services, fake=config.fake_providers)
     services.engines[comfy.id] = comfy
     services.engines[sdcpp.id] = sdcpp
+    # llama.cpp serves language models (M6.7); its provider joins the registry.
+    llama = LlamaEngine(services, fake=config.fake_providers)
+    services.engines[llama.id] = llama
+    services.llm_registry.rebuild()
     if providers is None:
         services.providers[comfy.id] = ComfyProvider(services, comfy)
         services.providers[sdcpp.id] = SdcppProvider(services, sdcpp)

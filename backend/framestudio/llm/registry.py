@@ -165,6 +165,13 @@ class LLMRegistry:
             else:
                 inner = FACTORIES[provider](key, services.outbound.transport(provider))
             llms[provider] = MeteredLLM(inner, services.usage, price=price(provider))
+        engine = services.engines.get("llamacpp")
+        if engine is not None and getattr(engine, "installed", False):
+            # Models on this computer (M6.7): free, and only those that passed
+            # the tool-call check are listed.
+            from framestudio.llm.local_api import LocalLLM
+
+            llms["local"] = MeteredLLM(LocalLLM(services, engine), services.usage)  # type: ignore[arg-type]
         services.llms = llms
         self._models = {p: v for p, v in self._models.items() if p in llms}
         self._rebuild_generators()
@@ -192,7 +199,8 @@ class LLMRegistry:
 
         async def one(provider: str, llm: LLMProvider) -> LLMProviderOut:
             cached = self._models.get(provider)
-            if refresh or cached is None or time.monotonic() - cached[0] > MODEL_LIST_TTL:
+            stale = cached is None or time.monotonic() - cached[0] > MODEL_LIST_TTL
+            if refresh or stale or provider == "local":  # local: read from disk each time
                 try:
                     found, error = await llm.list_models(), None
                 except ProviderError as exc:
@@ -204,7 +212,7 @@ class LLMRegistry:
             info = PROVIDERS.get(provider)
             return LLMProviderOut(
                 provider=provider,
-                name=info.name if info else provider,
+                name=info.name if info else ("This computer" if provider == "local" else provider),
                 models=[_model_out(m) for m in cached[1]],
                 error=cached[2],
             )
@@ -223,6 +231,8 @@ class LLMRegistry:
             if provider not in self._services.llms:
                 continue
             known = self._known(provider)
+            if provider == "local":  # read from the disk, not an API
+                known = self._local_models()
             for model in PREFERRED.get(provider, ()):
                 if not known or model in known:
                     return f"{provider}/{model}"
@@ -231,6 +241,12 @@ class LLMRegistry:
             if provider == "fake":
                 return "fake/fake-large"
         return None
+
+    def _local_models(self) -> list[str]:
+        llm = self._services.llms.get("local")
+        inner = getattr(llm, "inner", llm)
+        offered = getattr(inner, "offered", None)
+        return [c.model_id for c in offered()] if offered else []
 
     def _usable(self, ref: str) -> bool:
         provider, _, model = ref.partition("/")

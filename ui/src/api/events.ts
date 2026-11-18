@@ -182,12 +182,19 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
     useDirectorStore.getState().append(delta.id, delta.text);
   });
 
+  // Language models on this computer (M6.7) follow llama.cpp and model installs.
+  const refreshLocalModels = () => {
+    void refresh(queryClient, { queryKey: ["get", "/api/llm/local"] });
+    void refresh(queryClient, { queryKey: ["get", "/api/llm"] });
+  };
+
   // Local engines (M3.3): install, start, stop and loaded model, as they change.
   source.addEventListener("engine.updated", (event) => {
     const state = parse<EngineState>(event as MessageEvent<string>);
     const inFlight = queryClient.getQueryState(ENGINES_KEY)?.fetchStatus === "fetching";
     queryClient.setQueryData<EngineOut[]>(ENGINES_KEY, (list) => applyEngine(list, state));
     if (inFlight) void refresh(queryClient, { queryKey: ENGINES_KEY, exact: true });
+    if (state.id === "llamacpp") refreshLocalModels();
   });
 
   // Model downloads (M3.4): progress lands in the library list as it arrives.
@@ -199,8 +206,12 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
       queryClient.setQueryData<LibraryModel[]>(query.queryKey, (list) => applyInstall(list, install));
       if (inFlight) void refresh(queryClient, { queryKey: query.queryKey, exact: true });
     }
+    if (install.status === "installed") refreshLocalModels();
   });
-  source.addEventListener("model_install.removed", () => void refresh(queryClient, { queryKey: LOCAL_MODELS_KEY }));
+  source.addEventListener("model_install.removed", () => {
+    void refresh(queryClient, { queryKey: LOCAL_MODELS_KEY });
+    refreshLocalModels();
+  });
 
   // Library changes (here or in another window) refresh lists, counts and summaries.
   const refreshLibrary = () => void refresh(queryClient, libraryFilter);
@@ -212,6 +223,7 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
     void refresh(queryClient, { queryKey: ["get", "/api/connections"] });
     void refresh(queryClient, { queryKey: ["get", "/api/usage"] });
     void refresh(queryClient, { queryKey: ["get", "/api/llm"] });
+    void refresh(queryClient, { queryKey: ["get", "/api/llm/local"] });
   };
   source.addEventListener("connections.changed", refreshConnections);
   source.addEventListener("catalog.changed", () => void refresh(queryClient, { queryKey: ["get", "/api/models"] }));

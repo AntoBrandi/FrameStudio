@@ -1535,6 +1535,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/llm/local": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Local Models
+     * @description Language models installed for llama.cpp, whether each passed the
+     *     tool-call check, and where they run on this machine.
+     */
+    get: operations["get_local_models"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/llm/local/{model_id}/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check Local Model
+     * @description Run the tool-call check (50 turns) on a local model, as a job.
+     */
+    post: operations["check_local_model"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/local-models": {
     parameters: {
       query?: never;
@@ -2711,6 +2752,11 @@ export interface components {
        * @enum {string}
        */
       status: "pass" | "warn" | "fail";
+    };
+    /** CheckStarted */
+    CheckStarted: {
+      /** Job Id */
+      job_id: string;
     };
     /** ConnectionOut */
     ConnectionOut: {
@@ -4214,6 +4260,46 @@ export interface components {
       max_references?: number;
       /** Reference Kinds */
       reference_kinds?: ("image" | "video" | "audio")[];
+    };
+    /** LocalModelCheck */
+    LocalModelCheck: {
+      /** Checked At */
+      checked_at: string;
+      /** Passed */
+      passed: boolean;
+      /** Right */
+      right: number;
+      /** Seconds */
+      seconds: number;
+      /** Source */
+      source: string;
+      /** Valid */
+      valid: number;
+    };
+    /** LocalModelOut */
+    LocalModelOut: {
+      check: components["schemas"]["LocalModelCheck"] | null;
+      /** Model Id */
+      model_id: string;
+      /** Name */
+      name: string;
+      /** Offered */
+      offered: boolean;
+      /** Variant Id */
+      variant_id: string;
+      /** Vision */
+      vision: boolean;
+    };
+    /** LocalModels */
+    LocalModels: {
+      /** Engine Installed */
+      engine_installed: boolean;
+      /** Models */
+      models: components["schemas"]["LocalModelOut"][];
+      /** Pass Mark */
+      pass_mark: number;
+      /** Placement */
+      placement: string;
     };
     /** Measurement */
     Measurement: {
@@ -9134,6 +9220,64 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["EnhanceResult"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_local_models: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LocalModels"];
+        };
+      };
+    };
+  };
+  check_local_model: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CheckStarted"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

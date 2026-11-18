@@ -1267,5 +1267,21 @@
     "clip": "Clip",
     "still": "Keyframe",
     "nothingToPlay": "Approve keyframes or animate shots first."
+  },
+  "localLlm": {
+    "title": "This computer",
+    "noEngine": "Run the Director without a key: install llama.cpp in Settings › Machine, then download a model of the Offline Director pack in Settings › Models.",
+    "noModel": "llama.cpp is installed. Download a model of the Offline Director pack in Settings › Models.",
+    "onCpu": "Runs on the CPU, so the GPU stays free for pictures and clips. Slower than hosted models.",
+    "onGpu": "Runs on the GPU. Pictures and clips take the GPU back when they need it.",
+    "notChecked": "Not checked yet: the Director uses a model only after it passes the tool-call check.",
+    "passed": "Passed the tool-call check: {{valid}} of {{total}} calls valid.",
+    "failed": "Did not pass the tool-call check: {{valid}} of {{total}} calls valid (needs {{need}}).",
+    "bundled": "checked by FrameStudio",
+    "offered": "Offered to the Director",
+    "check": "Check tool use",
+    "checkAgain": "Check again",
+    "checking": "Checking tool use…",
+    "hint": "The check asks the model 50 short requests, two per tool, and counts the calls it makes correctly. A model needs {{percent}}% to be offered. On a CPU it takes several minutes."
   }
 }

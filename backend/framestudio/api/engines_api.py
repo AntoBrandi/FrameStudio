@@ -11,13 +11,14 @@ from framestudio.api.deps import ServicesDep
 from framestudio.engines.base import EngineState
 from framestudio.engines.comfyui.engine import ComfyEngine
 from framestudio.engines.jobs import EngineInstallJob
+from framestudio.engines.llamacpp.engine import LlamaEngine
 from framestudio.engines.sdcpp.engine import SdcppEngine
 from framestudio.providers.base import ProviderError
 
 router = APIRouter(prefix="/api", tags=["engines"])
 HEADROOM = 2 * 1024**3
 #: The engines with an installer (the mock engine has none).
-LocalEngine = ComfyEngine | SdcppEngine
+LocalEngine = ComfyEngine | SdcppEngine | LlamaEngine
 
 
 class EngineOut(EngineState):
@@ -41,7 +42,7 @@ def _out(services: ServicesDep, engine: LocalEngine) -> EngineOut:
 
 def _engine(services: ServicesDep, engine_id: str) -> LocalEngine:
     engine = services.engines.get(engine_id)
-    if not isinstance(engine, ComfyEngine | SdcppEngine):
+    if not isinstance(engine, ComfyEngine | SdcppEngine | LlamaEngine):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such engine.")
     return engine
 
@@ -52,7 +53,7 @@ def engines(services: ServicesDep) -> list[EngineOut]:
     return [
         _out(services, e)
         for e in services.engines.values()
-        if isinstance(e, ComfyEngine | SdcppEngine)
+        if isinstance(e, ComfyEngine | SdcppEngine | LlamaEngine)
     ]
 
 

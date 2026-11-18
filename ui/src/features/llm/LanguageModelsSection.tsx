@@ -7,6 +7,7 @@ import { refresh } from "@/api/events";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
+import { LocalModelsSection } from "./LocalModelsSection";
 
 type Overview = Schemas["LLMOverview"];
 type Model = Schemas["LLMModelOut"];
@@ -153,9 +154,12 @@ export function LanguageModelsSection() {
   if (!overview) return null;
   if (overview.providers.length === 0) {
     return (
-      <p className="text-sm text-muted" data-testid="llm-none">
-        {t("llm.connectFirst")}
-      </p>
+      <div className="flex flex-col gap-5">
+        <p className="text-sm text-muted" data-testid="llm-none">
+          {t("llm.connectFirst")}
+        </p>
+        <LocalModelsSection />
+      </div>
     );
   }
   const models = new Map(overview.providers.flatMap((p) => p.models.map((m) => [m.ref, m] as const)));
@@ -181,6 +185,7 @@ export function LanguageModelsSection() {
         </Button>
         <p className="text-xs text-muted">{t("llm.listNote")}</p>
       </div>
+      <LocalModelsSection />
     </div>
   );
 }

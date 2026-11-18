@@ -521,7 +521,7 @@ packs:
     preselect_on: [12gb, 16gb, 24gb, 32gb+, apple-64gb+]
   offline-director:
     name: Offline Director
-    description: A small language model on this machine, for the Director and captions without a key (coming in a later version)
+    description: A small language model on this machine, for the Director and captions without a key; slower than hosted models
     pick: best
     models: [gemma-4-e4b, qwen3-vl-4b]
     covers: [director]

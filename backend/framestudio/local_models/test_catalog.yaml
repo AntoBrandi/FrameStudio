@@ -68,3 +68,14 @@ variants:
       engines: [comfyui, sdcpp]
       accelerators: [cuda, rocm, mps, vulkan]
       cpu: "yes"
+  qwen3-vl-4b:
+    test-tiny:
+      label: Test (tiny)
+      # The stand-in llama-server answers like the offline Director (M6.7).
+      files: [test-tiny-small, test-tiny-encoder]
+      vram_gb: 1
+      vram_min_gb: 0
+      ram_gb: 1
+      engines: [llamacpp]
+      accelerators: [cuda, rocm, mps, vulkan]
+      cpu: "yes"

@@ -84,11 +84,15 @@ def test_apply_checks_what_it_is_given(demo: TestClient) -> None:
     assert demo.post("/api/setup/apply", json={"packs": ["nope"]}).status_code == 404
     bad = {"packs": ["image-starter"], "variants": {"z-image-turbo": "q2"}}
     assert demo.post("/api/setup/apply", json=bad).status_code == 422
-    director = demo.post("/api/setup/apply", json={"packs": ["offline-director"]})
-    assert director.status_code == 409 and "engine" in director.json()["detail"]
     nothing = demo.post("/api/setup/apply", json={"packs": []}).json()
     assert nothing == {"installs": [], "engines": [], "bytes": 0}  # hosted only
     assert demo.get("/api/jobs").json() == []
+    # The Offline Director pack installs llama.cpp and its model (M6.7).
+    director = demo.post("/api/setup/apply", json={"packs": ["offline-director"]})
+    assert director.status_code == 200, director.text
+    body = director.json()
+    assert [e["id"] for e in body["engines"]] == ["llamacpp"]
+    assert [i["model_id"] for i in body["installs"]] in (["gemma-4-e4b"], ["qwen3-vl-4b"])
 
 
 def test_apply_needs_licenses_accepted(tmp_path: Path) -> None:

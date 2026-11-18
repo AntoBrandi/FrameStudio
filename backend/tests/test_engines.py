@@ -741,7 +741,7 @@ def demo(config: Config, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
 
 def _engine(client: TestClient, engine_id: str = "comfyui") -> dict[str, Any]:
     engines = {e["id"]: e for e in client.get("/api/engines").json()}
-    assert list(engines) == ["comfyui", "sdcpp"]
+    assert list(engines) == ["comfyui", "sdcpp", "llamacpp"]  # llama.cpp: M6.7
     return engines[engine_id]  # type: ignore[no-any-return]
 
 

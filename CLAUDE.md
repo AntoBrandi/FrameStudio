@@ -363,6 +363,30 @@ approve|reject`; `PATCH /api/shots/{id}` edits prompt, notes, duration, spec). E
   lists, effects and finishing. `framestudio director-evals --model provider/model` (key in
   `FRAMESTUDIO_LIVE_<PROVIDER>_KEY`, `--budget`), `--model offline` for the scripted model,
   `--table`; results in `director/eval_results/*.json`.
+- Offline Director (M6.7): `engines/llamacpp/` — `plan.py` (pinned release `b12360` = llama.cpp
+  v1.0.0, archives with GitHub's SHA-256: Linux x64 CPU/Vulkan + arm64 CPU (tar.gz), Windows x64
+  CPU/Vulkan (zip), macOS arm64 (Metal); `placement`: CPU on tiers cpu/6gb/8gb/apple-8gb so the GPU
+  stays free, GPU elsewhere; `server_args`: 127.0.0.1, `--jinja` (the model's own tool calling),
+  `-c 16384`, `-np 1`, `-ngl 0|99`, `--mmproj`), `install.py` (`safe_untar` keeps only relative
+  sibling symlinks that end in a file, e.g. `libllama.so -> .so.1 -> .so.1.0.0`; zips via sd.cpp's
+  `safe_unzip`), `engine.py` (`LlamaEngine` = `services.engines["llamacpp"]`: one model per
+  `llama-server`, `ensure(choice)` starts or restarts it, claims the GPU lane only when on the GPU
+  (release = stop); `installed_llms` = catalog `kind: llm` variants for llamacpp with files on
+  disk; `run` refuses generations), `fake_server.py` (OpenAI-style stand-in: answers the tool-call
+  check's cases correctly, else like `llm/fake.py: demo`; `FRAMESTUDIO_FAKE_LLAMA_SLOPPY`,
+  `…_DELAY`, `…_INSTALL_SECONDS`). `llm/local_api.py` (`LocalLLM`, provider `local`: OpenAI chat
+  format over `net.loopback_client`, streamed tool-call deltas reassembled, unparsable arguments
+  kept as `unparsed_arguments` so the tool refuses them; only models that passed the check are
+  listed/served, `unchecked=True` for the check itself). `director/toolcalls.py` (50 single-turn
+  cases, two per tool; valid = a call with real tools and schema-valid arguments; pass = 90%;
+  results in `<data>/director-checks/` or bundled `director/eval_results/toolcalls/`),
+  `llm/local_check.py` (`ToolCheckJob` `llm.toolcheck` on the cpu lane; `/api/llm/local`,
+  `POST /api/llm/local/{model}/check`). The registry adds `local` once llama.cpp is installed;
+  automatic picks it last (after hosted providers). CLI: `framestudio director-evals --toolcalls
+--model local/<model> --data-dir …` (and evals with `--model local/<model>`). UI:
+  `features/llm/LocalModelsSection.tsx` (Settings › Language models › This computer); setup offers
+  the Offline Director pack (`READY_ENGINES` / `ENGINES_READY` include llamacpp). The demo's
+  local catalog adds `qwen3-vl-4b/test-tiny`.
 - LLM contract fixtures: `backend/tests/contracts/fixtures/llm/<provider>/<case>.json`, synthetic
   until recorded (`uv run python -m tests.contracts.llm_wire` rewrites synthetic ones). Live runs:
   `LIVE_API=1 FRAMESTUDIO_LIVE_<PROVIDER>_KEY=… uv run pytest tests/contracts` (paid);

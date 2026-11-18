@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from framestudio.api.deps import ServicesDep
 from framestudio.api.engines_api import EngineOut, start_engine_install
 from framestudio.engines.comfyui.engine import ComfyEngine
+from framestudio.engines.llamacpp.engine import LlamaEngine
 from framestudio.engines.sdcpp.engine import SdcppEngine
 from framestudio.hardware import Tier, with_tier
 from framestudio.local_models.library import InstallOut, LibraryError, LibraryModel
@@ -42,8 +43,8 @@ async def setup_recommendations(
 
 # ------------------------------------------------------------ first-run setup (M3.5)
 
-#: Engines FrameStudio can run models on today (llama.cpp arrives with M6.7).
-ENGINES_READY = {"comfyui", "sdcpp"}
+#: Engines FrameStudio can run models on (llama.cpp for the offline Director, M6.7).
+ENGINES_READY = {"comfyui", "sdcpp", "llamacpp"}
 
 
 class SetupSelection(BaseModel):
@@ -108,7 +109,7 @@ async def setup_apply(body: SetupSelection, services: ServicesDep) -> SetupAppli
     to_fetch = 0
     for engine_id in needed:
         engine = services.engines.get(engine_id)
-        if not isinstance(engine, ComfyEngine | SdcppEngine):
+        if not isinstance(engine, ComfyEngine | SdcppEngine | LlamaEngine):
             continue
         if not engine.installed and not engine.fake:  # the demo's stand-ins fetch nothing
             to_fetch += engine.state().install_bytes or 0

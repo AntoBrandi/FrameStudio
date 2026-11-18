@@ -22,7 +22,7 @@ type Mode = Recommendation["mode"];
 type StepId = "welcome" | "machine" | "mode" | "models" | "connect" | "download" | "first";
 
 /** Engines FrameStudio runs today (the backend's ENGINES_READY). */
-const READY_ENGINES = new Set(["comfyui", "sdcpp"]);
+const READY_ENGINES = new Set(["comfyui", "sdcpp", "llamacpp"]);
 /** Providers in the order setup offers them: language models, then Google, then BytePlus. */
 const PROVIDER_ORDER = ["openai", "anthropic", "google", "byteplus", "fal"];
 
