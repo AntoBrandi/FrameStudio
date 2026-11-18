@@ -475,7 +475,9 @@ models:
       gguf-q4_k_m:
         label: GGUF Q4_K_M with vision
         files: [qwen3vl-4b-q4km, qwen3vl-4b-mmproj]
-        vram_gb: 5
+        # 2.5 GB of weights, 0.45 GB of vision projector, about 2.3 GB of
+        # 16k context (36 layers x 8 KV heads x 128, F16) and work buffers.
+        vram_gb: 6
         vram_min_gb: 0
         ram_gb: 8
         engines: [llamacpp]

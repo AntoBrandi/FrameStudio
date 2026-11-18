@@ -27,6 +27,9 @@ class EngineOut(EngineState):
     plan_note: str | None
     #: An install can bring something on this machine (a build exists for it).
     installable: bool
+    #: Installed, but installing again would bring a better build for how it
+    #: is set up (llama.cpp's GPU build once the model should run on the GPU).
+    outdated: bool = False
 
 
 def _out(services: ServicesDep, engine: LocalEngine) -> EngineOut:
@@ -37,6 +40,7 @@ def _out(services: ServicesDep, engine: LocalEngine) -> EngineOut:
         plan=plan.describe(),
         plan_note=plan.note,
         installable=installable,
+        outdated=bool(getattr(engine, "outdated", False)),
     )
 
 
@@ -62,9 +66,12 @@ async def start_engine_install(services: ServicesDep, engine: LocalEngine) -> En
     is several GB from GitHub, PyPI and PyTorch's index; stable-diffusion.cpp
     a prebuilt archive of tens of MB from GitHub. 507 without the room, 409
     when GitHub is switched off or no build exists for this machine."""
+    outdated = bool(getattr(engine, "outdated", False))
     if engine.installed or engine.install_job_id:
         current = engine.install_job_id and await services.jobs.get(engine.install_job_id)
-        if engine.installed or (current and current.state in ("queued", "running")):
+        if (engine.installed and not outdated) or (
+            current and current.state in ("queued", "running")
+        ):
             return _out(services, engine)
     plan = engine.plan()
     if getattr(plan, "build", True) is None:
@@ -95,7 +102,8 @@ async def start_engine_install(services: ServicesDep, engine: LocalEngine) -> En
              responses={404: {}, 409: {}, 507: {}})  # fmt: skip
 async def install_engine(engine_id: str, services: ServicesDep) -> EngineOut:
     """Install the engine (ComfyUI with PyTorch for this GPU, or the
-    stable-diffusion.cpp build for this machine) as a job."""
+    stable-diffusion.cpp or llama.cpp build for this machine) as a job; an
+    ``outdated`` installation is replaced."""
     return await start_engine_install(services, _engine(services, engine_id))
 
 

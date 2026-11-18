@@ -10,8 +10,10 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from pydantic import BaseModel
 
 from framestudio.director import toolcalls
+from framestudio.engines.llamacpp.plan import Placement, PlacementChoice, automatic, has_gpu
 from framestudio.jobs.base import JobContext, JobError, JobKind, JobSnapshot
 from framestudio.llm.local_api import PROVIDER, LocalLLM
+from framestudio.local_models.fit import Rating, rate, rated_profile
 
 if TYPE_CHECKING:
     from framestudio.services import Services
@@ -27,6 +29,13 @@ class LocalModelCheck(BaseModel):
     source: str
 
 
+class GpuFit(BaseModel):
+    """How a model suits this GPU (the catalog's memory figures, M3.2)."""
+
+    rating: Rating
+    reason: str
+
+
 class LocalModelOut(BaseModel):
     model_id: str
     variant_id: str
@@ -35,13 +44,25 @@ class LocalModelOut(BaseModel):
     #: The Director and the other tasks can use it (installed and checked).
     offered: bool
     check: LocalModelCheck | None
+    #: On a machine with a GPU: whether it fits there (None without one).
+    gpu_fit: GpuFit | None = None
 
 
 class LocalModels(BaseModel):
     #: llama.cpp is installed.
     engine_installed: bool
-    #: Where the model runs here: "cpu" (the GPU stays free) or "gpu".
-    placement: str
+    #: The ``llm_placement`` setting.
+    choice: PlacementChoice
+    #: Where the model runs now: "cpu" or "gpu" (the CPU with a CPU-only build).
+    placement: Placement
+    #: Where Automatic puts it on this machine.
+    automatic: Placement
+    #: There is a GPU to choose.
+    has_gpu: bool
+    #: Something to know about where it runs.
+    note: str | None
+    #: Set to the GPU, but the installed build runs on the CPU only.
+    outdated: bool
     models: list[LocalModelOut]
     #: The tool-call check's pass mark (share of valid calls).
     pass_mark: float
@@ -58,9 +79,36 @@ def local_llm(services: Services) -> LocalLLM:
     return LocalLLM(services, engine)  # type: ignore[arg-type]
 
 
+def gpu_fit(services: Services, model_id: str, variant_id: str) -> GpuFit | None:
+    """Whether a model's variant fits this GPU; llama.cpp's ``--fit`` keeps
+    what does not fit on the CPU, so a large model still runs, slower."""
+    profile = services.hardware.profile()
+    catalog = services.local_catalog
+    if not has_gpu(profile) or model_id not in catalog.models:
+        return None
+    variant = catalog.models[model_id].variants.get(variant_id)
+    if variant is None:
+        return None
+    fit = rate(variant, rated_profile(profile, catalog))
+    if fit.on_cpu or fit.rating == "wont_fit":
+        return GpuFit(
+            rating="wont_fit",
+            reason="Too large for this GPU: most of it would stay on the CPU.",
+        )
+    if fit.rating == "offload":
+        return GpuFit(
+            rating="offload",
+            reason="Part of it stays on the CPU: slower than all on the GPU, faster than the CPU.",
+        )
+    return GpuFit(rating=fit.rating, reason="Fits in GPU memory.")
+
+
 def local_models(services: Services) -> LocalModels:
     llm = local_llm(services)
     folder = checks_folder(services)
+    engine = llm.engine
+    plan = engine.plan()
+    profile = services.hardware.profile()
     out = []
     for choice in llm.choices():
         check = toolcalls.load(f"{PROVIDER}/{choice.model_id}", folder)
@@ -81,11 +129,17 @@ def local_models(services: Services) -> LocalModels:
                 )
                 if check
                 else None,
+                gpu_fit=gpu_fit(services, choice.model_id, choice.variant_id),
             )
         )
     return LocalModels(
-        engine_installed=llm.engine.installed,
-        placement=llm.engine.plan().placement,
+        engine_installed=engine.installed,
+        choice=services.settings.get().llm_placement,
+        placement=engine.where if engine.installed else plan.placement,
+        automatic=automatic(profile),
+        has_gpu=has_gpu(profile),
+        note=plan.note,
+        outdated=engine.outdated,
         models=out,
         pass_mark=toolcalls.PASS,
     )

@@ -3,8 +3,8 @@ import { expect, startBackend, test } from "./fixtures";
 // M6.7: the offline Director on the stand-in llama.cpp (FRAMESTUDIO_FAKE_PROVIDERS),
 // with no key connected. Install llama.cpp from Settings › Machine, download
 // Qwen3-VL 4B's tiny test variant, pass the tool-call check in Settings ›
-// Language models, and the Director runs on it: a script becomes elements,
-// a shot list and questions, all on this computer.
+// Language models, choose the GPU, and the Director runs on it: a script
+// becomes elements, a shot list and questions, all on this computer.
 
 const SCRIPT = [
   "EXT. DINER - NIGHT",
@@ -40,11 +40,21 @@ test("M6.7: the Director runs on a model on this computer", async ({ page }) => 
     const row = local.getByTestId("local-llm-model");
     await expect(row).toHaveAttribute("data-offered", "false");
     await expect(row).toContainText("Not checked yet");
-    await expect(local).toContainText("Runs on the CPU");
+    await expect(local.getByTestId("local-llm-note")).toContainText("runs on the CPU here");
     await row.getByTestId("local-llm-check").click();
     await expect(row.getByTestId("local-check")).toContainText("50 of 50 calls valid", { timeout: 60_000 });
     await expect(row).toHaveAttribute("data-offered", "true");
     await expect(page.getByTestId("language-models")).toBeVisible();
+
+    // Where it runs: Automatic keeps the 8 GB card for pictures; the GPU by hand.
+    // The install brought the GPU (Vulkan) build, so nothing more to download.
+    await expect(local.getByTestId("local-llm-where-auto")).toHaveText("Automatic (CPU)");
+    await expect(local.getByTestId("local-llm-where-auto")).toHaveAttribute("aria-checked", "true");
+    await expect(row.getByTestId("local-gpu-fit")).toHaveText("Fits in GPU memory.");
+    await local.getByTestId("local-llm-where-gpu").click();
+    await expect(local.getByTestId("local-llm-note")).toContainText("runs on the GPU as chosen");
+    await expect(local.getByTestId("local-llm-outdated")).toHaveCount(0);
+    await expect(engine).toContainText("runs on the GPU");
 
     // The Director, with nothing hosted connected, works on it.
     const project = await (
@@ -67,6 +77,11 @@ test("M6.7: the Director runs on a model on this computer", async ({ page }) => 
     // Nothing billed: the session's language model cost is zero.
     await panel.getByTestId("director-usage").click();
     await expect(page.getByTestId("usage-facts")).toContainText("$0.00");
+    // It ran on the GPU: llama.cpp started with --fit and holds the GPU lane.
+    const engines = await (await backend.api("/api/engines")).json();
+    const llama = engines.find((e: { id: string }) => e.id === "llamacpp");
+    expect(llama.flags).toContain("--fit");
+    expect(llama.status).toBe("running");
   } finally {
     await page.goto("about:blank");
     await backend.stop();

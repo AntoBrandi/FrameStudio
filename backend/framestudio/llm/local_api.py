@@ -203,60 +203,61 @@ class LocalLLM:
 
         validate_request(request, PROVIDER)
         choice = await asyncio.to_thread(self._find, request.model, not unchecked)
-        base = await self.engine.ensure(choice)
         text: list[str] = []
         reasoning: list[str] = []
         calls: dict[int, dict[str, Any]] = {}
         finish = "stop"
         usage = Usage()
-        try:
-            async with (
-                loopback_client(base, timeout=TIMEOUT) as client,
-                client.stream(
-                    "POST", "/v1/chat/completions", json=chat_body(request, True)
-                ) as response,
-            ):
-                if response.status_code != 200:
-                    body = (await response.aread()).decode(errors="replace")[:500]
-                    raise ProviderError(
-                        "invalid_params" if response.status_code == 400 else "unknown",
-                        f"llama.cpp answered {response.status_code}: {body}",
-                        provider=PROVIDER,
-                    )
-                async for line in response.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
-                    data = line[5:].strip()
-                    if data == "[DONE]":
-                        break
-                    chunk = json.loads(data)
-                    if chunk.get("usage"):
-                        used = chunk["usage"]
-                        usage = Usage(
-                            input_tokens=int(used.get("prompt_tokens") or 0),
-                            output_tokens=int(used.get("completion_tokens") or 0),
+        # On the GPU the reply holds the GPU lane until it ends (engine.serving).
+        async with self.engine.serving(choice) as base:
+            try:
+                async with (
+                    loopback_client(base, timeout=TIMEOUT) as client,
+                    client.stream(
+                        "POST", "/v1/chat/completions", json=chat_body(request, True)
+                    ) as response,
+                ):
+                    if response.status_code != 200:
+                        body = (await response.aread()).decode(errors="replace")[:500]
+                        raise ProviderError(
+                            "invalid_params" if response.status_code == 400 else "unknown",
+                            f"llama.cpp answered {response.status_code}: {body}",
+                            provider=PROVIDER,
                         )
-                    for choice_delta in chunk.get("choices") or []:
-                        delta = choice_delta.get("delta") or {}
-                        if delta.get("content"):
-                            text.append(delta["content"])
-                            yield TextDelta(delta["content"])
-                        if delta.get("reasoning_content"):
-                            reasoning.append(delta["reasoning_content"])
-                        for piece in delta.get("tool_calls") or []:
-                            slot = calls.setdefault(
-                                int(piece.get("index", 0)), {"id": "", "name": "", "args": ""}
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        chunk = json.loads(data)
+                        if chunk.get("usage"):
+                            used = chunk["usage"]
+                            usage = Usage(
+                                input_tokens=int(used.get("prompt_tokens") or 0),
+                                output_tokens=int(used.get("completion_tokens") or 0),
                             )
-                            slot["id"] = piece.get("id") or slot["id"]
-                            function = piece.get("function") or {}
-                            slot["name"] += function.get("name") or ""
-                            slot["args"] += function.get("arguments") or ""
-                        if choice_delta.get("finish_reason"):
-                            finish = choice_delta["finish_reason"]
-        except httpx2.HTTPError as exc:
-            raise ProviderError(
-                "transient", f"llama.cpp did not answer: {exc}", provider=PROVIDER
-            ) from exc
+                        for choice_delta in chunk.get("choices") or []:
+                            delta = choice_delta.get("delta") or {}
+                            if delta.get("content"):
+                                text.append(delta["content"])
+                                yield TextDelta(delta["content"])
+                            if delta.get("reasoning_content"):
+                                reasoning.append(delta["reasoning_content"])
+                            for piece in delta.get("tool_calls") or []:
+                                slot = calls.setdefault(
+                                    int(piece.get("index", 0)), {"id": "", "name": "", "args": ""}
+                                )
+                                slot["id"] = piece.get("id") or slot["id"]
+                                function = piece.get("function") or {}
+                                slot["name"] += function.get("name") or ""
+                                slot["args"] += function.get("arguments") or ""
+                            if choice_delta.get("finish_reason"):
+                                finish = choice_delta["finish_reason"]
+            except httpx2.HTTPError as exc:
+                raise ProviderError(
+                    "transient", f"llama.cpp did not answer: {exc}", provider=PROVIDER
+                ) from exc
         tool_calls = tuple(
             ToolCall(
                 slot["id"] or f"call_{uuid.uuid4().hex[:12]}",

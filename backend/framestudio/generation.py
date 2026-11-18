@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import secrets
 import uuid
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 from typing import Any, ClassVar, Literal
@@ -312,13 +313,15 @@ class GenerateJob(_ProviderJob):
         # The GPU's current holder (another engine) frees its memory first (M3.3).
         # ``local`` claims nothing itself: the engine it picks claims the lane
         # under its own name, so a second job on the same engine keeps the model.
+        # The lane is held while the picture is made, so a language model on
+        # the GPU waits for it rather than taking the memory mid-run.
         consumer = getattr(provider, "gpu_consumer", provider.id)
-        if consumer is not None:
-            await ctx.services.gpu.claim(consumer)
+        lane = ctx.services.gpu.use(consumer) if consumer is not None else nullcontext()
         try:
-            outputs = await with_retries(
-                lambda: provider.generate(request, ctx), base_delay=self.retry_delay
-            )
+            async with lane:
+                outputs = await with_retries(
+                    lambda: provider.generate(request, ctx), base_delay=self.retry_delay
+                )
         except ProviderError as exc:
             raise exc.to_job_error() from exc
         return await self._store(ctx, outputs)

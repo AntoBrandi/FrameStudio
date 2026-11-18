@@ -3,10 +3,14 @@
 The supervisor runs ``llama-server`` on 127.0.0.1 with one model (and its
 vision projector) at a time, keeps its log, and stops it with the backend.
 The language-model adapter (``llm.local_api``) asks :meth:`LlamaEngine.ensure`
-for a server with the model it needs: started if stopped, restarted when
-another model is loaded. On larger tiers the model runs on the GPU and claims
-the GPU lane (another consumer taking it stops the server, freeing its
-memory); on small tiers it runs on the CPU and leaves the lane alone.
+for a server with the model it needs (:meth:`LlamaEngine.serving`): started if
+stopped, restarted when another model is loaded or the model should now run
+elsewhere. Where it runs is the ``llm_placement`` setting (automatic: the CPU
+on small tiers, the GPU on larger ones). On the GPU each reply holds the GPU
+lane, so a picture job waits for the reply and the reply for the picture;
+another consumer taking the lane stops the server, freeing its memory. On the
+CPU it leaves the lane alone. A CPU-only build keeps the model on the CPU
+until llama.cpp is installed again (``outdated``).
 
 In the offline demo and the tests the same supervisor runs ``fake_server``,
 which answers like the scripted offline Director.
@@ -23,6 +27,7 @@ import shutil
 import sys
 import time
 from collections import deque
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -37,6 +42,7 @@ from framestudio.engines.llamacpp.plan import (
     RELEASE,
     EnginePaths,
     InstallPlan,
+    Placement,
     install_plan,
     server_args,
 )
@@ -116,6 +122,8 @@ class LlamaEngine:
         self._status: EngineStatus | None = None
         self._message: str | None = None
         self._serving: LocalLLMChoice | None = None
+        #: Where the running server was started (the setting may change since).
+        self._where: Placement | None = None
         self._runs = self._loads = 0
         self._lock = asyncio.Lock()
         self.tail: deque[str] = deque(maxlen=LOG_TAIL)
@@ -146,23 +154,48 @@ class LlamaEngine:
         return f"http://127.0.0.1:{self._port}"
 
     def plan(self) -> InstallPlan:
-        return install_plan(self._services.hardware.profile())
+        """What an install brings here, and where the model should run (the
+        ``llm_placement`` setting on this machine)."""
+        choice = self._services.settings.get().llm_placement
+        return install_plan(self._services.hardware.profile(), choice)
+
+    def _cpu_build(self) -> bool:
+        return (self.manifest() or {}).get("backend") == "cpu"
+
+    @property
+    def outdated(self) -> bool:
+        """The model should run on the GPU, but the installed build is the CPU
+        one (installed before, or for Automatic on a small tier): installing
+        again brings the GPU build."""
+        plan = self.plan()
+        return (
+            self.installed
+            and plan.placement == "gpu"
+            and plan.build is not None
+            and plan.build.backend != "cpu"
+            and self._cpu_build()
+        )
+
+    @property
+    def where(self) -> Placement:
+        """Where the model runs now: the plan's place, or the CPU with a CPU build."""
+        return "cpu" if self._cpu_build() else self.plan().placement
 
     @property
     def on_gpu(self) -> bool:
-        return self.plan().placement == "gpu"
+        return self.where == "gpu"
 
-    def args(self, choice: LocalLLMChoice | None) -> list[str]:
-        profile = self._services.hardware.profile()
-        if choice is None:
-            return ["--jinja", "-ngl", "99" if self.on_gpu else "0"]
+    def args(self, choice: LocalLLMChoice | None, where: Placement | None = None) -> list[str]:
+        where = where or (self._where if self.running and self._where else self.where)
+        model = choice.weights if choice else Path("model.gguf")
+        mmproj = choice.mmproj if choice else None
         return server_args(
-            profile,
-            self.plan().placement,
+            self._services.hardware.profile(),
+            where,
             port=self._port or 0,
-            model=choice.weights,
-            mmproj=choice.mmproj,
-            alias=choice.model_id,
+            model=model,
+            mmproj=mmproj,
+            alias=choice.model_id if choice else "model",
         )
 
     def state(self) -> EngineState:
@@ -189,7 +222,7 @@ class LlamaEngine:
             version=version,
             dynamic_vram=None,
             flags=_shown(self.args(self._serving)),
-            message=self._message or plan.note,
+            message=self._message or (_OUTDATED if self.outdated else plan.note),
             loaded=self._serving.name if self._serving and self.running else None,
             runs=self._runs,
             loads=self._loads,
@@ -200,6 +233,11 @@ class LlamaEngine:
     # ------------------------------------------------------------ install
 
     async def install(self, ctx: JobContext) -> None:
+        """Install, or replace the build (``outdated``): the server stops and
+        the old manifest goes first, so a failed replacement reads as missing."""
+        if self.installed:
+            await self.stop()
+            self.paths.manifest.unlink(missing_ok=True)
         self._status, self._message = "installing", None
         try:
             if self.fake:
@@ -254,7 +292,8 @@ class LlamaEngine:
         return [str(self.paths.server(windows)), *args], env
 
     async def start(self) -> None:
-        """Start with the best installed model (Settings › Machine's Start)."""
+        """Start with the best installed model (Settings › Machine's Start);
+        on the GPU it waits for the lane like a reply."""
         choices = await asyncio.to_thread(installed_llms, self._services)
         if not choices:
             raise ProviderError(
@@ -263,14 +302,30 @@ class LlamaEngine:
                 provider=self.id,
                 code="no_model",
             )
-        await self.ensure(choices[0])
+        async with self.serving(choices[0]):
+            pass
 
-    async def ensure(self, choice: LocalLLMChoice) -> str:
-        """A running server with ``choice`` loaded; returns its base URL."""
-        if self.on_gpu:
-            await self._services.gpu.claim(self.id)
+    @contextlib.asynccontextmanager
+    async def serving(self, choice: LocalLLMChoice) -> AsyncIterator[str]:
+        """A running server with ``choice`` loaded, for one request (yields its
+        base URL). On the GPU the request holds the GPU lane: a picture job
+        waits for it, and it waits for a picture job already running."""
+        where = self.where
+        lane = self._services.gpu.use(self.id) if where == "gpu" else contextlib.nullcontext()
+        async with lane:
+            yield await self.ensure(choice, where)
+
+    async def ensure(self, choice: LocalLLMChoice, where: Placement | None = None) -> str:
+        """A running server with ``choice`` loaded where it should run (see
+        :meth:`serving`, which also holds the GPU lane); returns its base URL."""
+        where = where or self.where
         async with self._lock:
-            if self.running and self._serving == choice and await self._alive():
+            if (
+                self.running
+                and self._serving == choice
+                and self._where == where
+                and await self._alive()
+            ):
                 self._runs += 1
                 return self.base_url
             if not self.installed:
@@ -285,7 +340,7 @@ class LlamaEngine:
             self.tail.clear()
             self.paths.logs.mkdir(parents=True, exist_ok=True)
             self._port = free_port()
-            command, env = self._command(self.args(choice))
+            command, env = self._command(self.args(choice, where))
             self._process = await asyncio.create_subprocess_exec(
                 *command,
                 cwd=self.paths.root,
@@ -294,7 +349,7 @@ class LlamaEngine:
                 stderr=asyncio.subprocess.STDOUT,
             )
             self._reader = asyncio.create_task(self._read_output(self._process))
-            self._serving = choice
+            self._serving, self._where = choice, where
             self._publish()
             try:
                 await self._wait_ready()
@@ -371,7 +426,7 @@ class LlamaEngine:
                 await asyncio.wait_for(self._reader, timeout=5)
             self._reader = None
         self._port = None
-        self._serving = None
+        self._serving = self._where = None
 
     async def stop(self) -> None:
         async with self._lock:
@@ -380,8 +435,8 @@ class LlamaEngine:
 
     async def release(self) -> None:
         """Another consumer takes the GPU: stop, which frees the model's memory
-        (on the CPU nothing needs freeing)."""
-        if self.running and self.on_gpu:
+        (a server started on the CPU has nothing to free)."""
+        if self.running and self._where == "gpu":
             await self.stop()
 
     async def run(self, job: EngineRun, ctx: JobContext) -> EngineResult:
@@ -394,6 +449,12 @@ class LlamaEngine:
 
     def _publish(self) -> None:
         self._services.events.publish("engine.updated", self.state().model_dump(mode="json"))
+
+
+_OUTDATED = (
+    "This llama.cpp build runs on the CPU only, so the language model stays there; "
+    "install llama.cpp again to bring the GPU build."
+)
 
 
 def _shown(args: list[str]) -> list[str]:

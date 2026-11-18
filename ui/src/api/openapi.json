@@ -175,6 +175,16 @@
             "title": "Llm Director",
             "type": "string"
           },
+          "llm_placement": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "cpu",
+              "gpu"
+            ],
+            "title": "Llm Placement",
+            "type": "string"
+          },
           "llm_prompt_help": {
             "default": "",
             "maxLength": 160,
@@ -238,6 +248,7 @@
           "llm_prompt_help",
           "llm_captions",
           "llm_director",
+          "llm_placement",
           "describe_library",
           "hardware_tier",
           "setup"
@@ -338,6 +349,22 @@
               }
             ],
             "title": "Llm Director"
+          },
+          "llm_placement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "cpu",
+                  "gpu"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Placement"
           },
           "llm_prompt_help": {
             "anyOf": [
@@ -3085,6 +3112,11 @@
             "title": "Name",
             "type": "string"
           },
+          "outdated": {
+            "default": false,
+            "title": "Outdated",
+            "type": "boolean"
+          },
           "plan": {
             "title": "Plan",
             "type": "string"
@@ -3144,7 +3176,8 @@
           "install_job_id",
           "plan",
           "plan_note",
-          "installable"
+          "installable",
+          "outdated"
         ],
         "title": "EngineOut",
         "type": "object"
@@ -4467,6 +4500,31 @@
         "title": "GenerationSummary",
         "type": "object"
       },
+      "GpuFit": {
+        "description": "How a model suits this GPU (the catalog's memory figures, M3.2).",
+        "properties": {
+          "rating": {
+            "enum": [
+              "fits",
+              "offload",
+              "experimental",
+              "wont_fit"
+            ],
+            "title": "Rating",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating",
+          "reason"
+        ],
+        "title": "GpuFit",
+        "type": "object"
+      },
       "GradeQueued": {
         "properties": {
           "job_id": {
@@ -5760,6 +5818,16 @@
               }
             ]
           },
+          "gpu_fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GpuFit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "model_id": {
             "title": "Model Id",
             "type": "string"
@@ -5794,8 +5862,29 @@
       },
       "LocalModels": {
         "properties": {
+          "automatic": {
+            "enum": [
+              "cpu",
+              "gpu"
+            ],
+            "title": "Automatic",
+            "type": "string"
+          },
+          "choice": {
+            "enum": [
+              "auto",
+              "cpu",
+              "gpu"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
           "engine_installed": {
             "title": "Engine Installed",
+            "type": "boolean"
+          },
+          "has_gpu": {
+            "title": "Has Gpu",
             "type": "boolean"
           },
           "models": {
@@ -5805,18 +5894,42 @@
             "title": "Models",
             "type": "array"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "outdated": {
+            "title": "Outdated",
+            "type": "boolean"
+          },
           "pass_mark": {
             "title": "Pass Mark",
             "type": "number"
           },
           "placement": {
+            "enum": [
+              "cpu",
+              "gpu"
+            ],
             "title": "Placement",
             "type": "string"
           }
         },
         "required": [
           "engine_installed",
+          "choice",
           "placement",
+          "automatic",
+          "has_gpu",
+          "note",
+          "outdated",
           "models",
           "pass_mark"
         ],
@@ -13662,7 +13775,7 @@
     },
     "/api/engines/{engine_id}/install": {
       "post": {
-        "description": "Install the engine (ComfyUI with PyTorch for this GPU, or the\nstable-diffusion.cpp build for this machine) as a job.",
+        "description": "Install the engine (ComfyUI with PyTorch for this GPU, or the\nstable-diffusion.cpp or llama.cpp build for this machine) as a job; an\n``outdated`` installation is replaced.",
         "operationId": "install_engine",
         "parameters": [
           {

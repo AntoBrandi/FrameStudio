@@ -233,6 +233,8 @@ export function connectEvents(queryClient: QueryClient, handlers: EventHandlers 
     queryClient.setQueryData<AppSettings>(SETTINGS_KEY, parse<AppSettings>(event as MessageEvent<string>));
     void refresh(queryClient, { queryKey: ["get", "/api/llm"] }); // model choices live in settings
     void refresh(queryClient, { queryKey: ["get", "/api/hardware"] }); // the tier setting
+    void refresh(queryClient, { queryKey: ["get", "/api/llm/local"] }); // where the local model runs
+    void refresh(queryClient, { queryKey: ["get", "/api/engines"] }); // llama.cpp's plan follows it
     void refresh(queryClient, { queryKey: ["get", "/api/setup/recommendations"] });
   });
 

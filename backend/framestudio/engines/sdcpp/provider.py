@@ -146,8 +146,8 @@ class SdcppProvider:
             )
         job = self.build(spec, variant_id, request, f"framestudio/{ctx.job_id}")
         try:
-            await self._services.gpu.claim(self.id)
-            result = await self.engine.run(job, ctx)
+            async with self._services.gpu.use(self.id):
+                result = await self.engine.run(job, ctx)
         except OutOfMemory as exc:
             where = "GPU" if self._services.hardware.profile().accelerator != "cpu" else "system"
             raise ProviderError(

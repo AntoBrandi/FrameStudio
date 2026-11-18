@@ -1108,7 +1108,8 @@ export interface paths {
     /**
      * Install Engine
      * @description Install the engine (ComfyUI with PyTorch for this GPU, or the
-     *     stable-diffusion.cpp build for this machine) as a job.
+     *     stable-diffusion.cpp or llama.cpp build for this machine) as a job; an
+     *     ``outdated`` installation is replaced.
      */
     post: operations["install_engine"];
     delete?: never;
@@ -2463,6 +2464,12 @@ export interface components {
        */
       llm_director: string;
       /**
+       * Llm Placement
+       * @default auto
+       * @enum {string}
+       */
+      llm_placement: "auto" | "cpu" | "gpu";
+      /**
        * Llm Prompt Help
        * @default
        */
@@ -2534,6 +2541,8 @@ export interface components {
       llm_default?: string | null;
       /** Llm Director */
       llm_director?: string | null;
+      /** Llm Placement */
+      llm_placement?: ("auto" | "cpu" | "gpu") | null;
       /** Llm Prompt Help */
       llm_prompt_help?: string | null;
       /** Mock Failure Rate */
@@ -3361,6 +3370,11 @@ export interface components {
       message: string | null;
       /** Name */
       name: string;
+      /**
+       * Outdated
+       * @default false
+       */
+      outdated: boolean;
       /** Plan */
       plan: string;
       /** Plan Note */
@@ -3779,6 +3793,19 @@ export interface components {
       shot?: components["schemas"]["ShotSpec"] | null;
       /** Start Frame */
       start_frame?: string | null;
+    };
+    /**
+     * GpuFit
+     * @description How a model suits this GPU (the catalog's memory figures, M3.2).
+     */
+    GpuFit: {
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "fits" | "offload" | "experimental" | "wont_fit";
+      /** Reason */
+      reason: string;
     };
     /** GradeQueued */
     GradeQueued: {
@@ -4279,6 +4306,7 @@ export interface components {
     /** LocalModelOut */
     LocalModelOut: {
       check: components["schemas"]["LocalModelCheck"] | null;
+      gpu_fit?: components["schemas"]["GpuFit"] | null;
       /** Model Id */
       model_id: string;
       /** Name */
@@ -4292,14 +4320,33 @@ export interface components {
     };
     /** LocalModels */
     LocalModels: {
+      /**
+       * Automatic
+       * @enum {string}
+       */
+      automatic: "cpu" | "gpu";
+      /**
+       * Choice
+       * @enum {string}
+       */
+      choice: "auto" | "cpu" | "gpu";
       /** Engine Installed */
       engine_installed: boolean;
+      /** Has Gpu */
+      has_gpu: boolean;
       /** Models */
       models: components["schemas"]["LocalModelOut"][];
+      /** Note */
+      note: string | null;
+      /** Outdated */
+      outdated: boolean;
       /** Pass Mark */
       pass_mark: number;
-      /** Placement */
-      placement: string;
+      /**
+       * Placement
+       * @enum {string}
+       */
+      placement: "cpu" | "gpu";
     };
     /** Measurement */
     Measurement: {

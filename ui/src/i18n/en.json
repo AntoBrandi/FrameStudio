@@ -1045,7 +1045,9 @@
     "releaseHint": "Unload the model so other apps can use the GPU",
     "uninstall": "Uninstall",
     "uninstallTitle": "Uninstall the local engine?",
-    "uninstallBody": "This removes ComfyUI and its Python environment. Downloaded models stay."
+    "uninstallBody": "This removes ComfyUI and its Python environment. Downloaded models stay.",
+    "uninstallBodyOther": "This removes {{name}}. Downloaded models stay.",
+    "reinstall": "Install again"
   },
   "wizard": {
     "steps": "Setup steps",
@@ -1274,6 +1276,19 @@
     "noModel": "llama.cpp is installed. Download a model of the Offline Director pack in Settings › Models.",
     "onCpu": "Runs on the CPU, so the GPU stays free for pictures and clips. Slower than hosted models.",
     "onGpu": "Runs on the GPU. Pictures and clips take the GPU back when they need it.",
+    "runsOn": "Runs on",
+    "where": {
+      "auto": "Automatic ({{where}})",
+      "cpu": "CPU",
+      "gpu": "GPU"
+    },
+    "whereHint": {
+      "cpu": "Keeps the GPU free for pictures and clips; replies are slower.",
+      "gpu": "Replies several times faster; the Director and picture jobs take turns on the GPU, each waiting for the other to finish."
+    },
+    "takesEffect": "Takes effect with the Director's next reply.",
+    "outdated": "This llama.cpp build runs on the CPU only, so the model stays there for now. Install the GPU build to use the GPU.",
+    "installGpuBuild": "Install the GPU build",
     "notChecked": "Not checked yet: the Director uses a model only after it passes the tool-call check.",
     "passed": "Passed the tool-call check: {{valid}} of {{total}} calls valid.",
     "failed": "Did not pass the tool-call check: {{valid}} of {{total}} calls valid (needs {{need}}).",

@@ -151,7 +151,7 @@ function EngineCard({ engine }: { engine: EngineOut }) {
         >
           <p className="font-medium">{t("engine.confirmTitle")}</p>
           <p className="text-muted">
-            {t(engine.id === "sdcpp" ? "engine.confirmBodySdcpp" : "engine.confirmBody", {
+            {t(engine.id === "comfyui" ? "engine.confirmBody" : "engine.confirmBodySdcpp", {
               size: size ?? "?",
               plan: engine.plan,
             })}
@@ -180,7 +180,9 @@ function EngineCard({ engine }: { engine: EngineOut }) {
           className="flex flex-col gap-2 rounded-lg border border-danger/50 p-3 text-sm"
           data-testid="engine-uninstall-confirm"
         >
-          <p>{t("engine.uninstallBody")}</p>
+          <p>
+            {t(engine.id === "comfyui" ? "engine.uninstallBody" : "engine.uninstallBodyOther", { name: engine.name })}
+          </p>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -205,6 +207,12 @@ function EngineCard({ engine }: { engine: EngineOut }) {
             <Button size="sm" variant="primary" onClick={() => setConfirm("install")} data-testid="engine-install">
               <Download />
               {size ? t("engine.installSize", { size }) : t("engine.install")}
+            </Button>
+          ) : null}
+          {installed && engine.outdated ? (
+            <Button size="sm" variant="primary" onClick={() => setConfirm("install")} data-testid="engine-reinstall">
+              <Download />
+              {t("engine.reinstall")}
             </Button>
           ) : null}
           {installed && engine.status !== "running" ? (

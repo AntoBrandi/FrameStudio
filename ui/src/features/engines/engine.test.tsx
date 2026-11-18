@@ -27,6 +27,7 @@ function engine(patch: Partial<EngineOut> = {}): EngineOut {
     plan: "ComfyUI v0.45.0 · PyTorch 2.14.1 for CUDA 13.0",
     plan_note: null,
     installable: true,
+    outdated: false,
     ...patch,
   };
 }
@@ -61,6 +62,41 @@ describe("local engine", () => {
     await userEvent.click(screen.getByTestId("engine-install-confirm"));
     await waitFor(() => expect(screen.getByTestId("engine-status")).toHaveAttribute("data-status", "installing"));
     expect(screen.getByTestId("engine-progress")).toBeInTheDocument();
+  });
+
+  it("offers to install llama.cpp again when the GPU build is needed (M6.7)", async () => {
+    let current = engine({
+      id: "llamacpp",
+      name: "llama.cpp",
+      status: "installed",
+      version: "llama.cpp b12360 · CPU",
+      plan: "llama.cpp b12360 · Vulkan build (36 MB download), runs on the GPU",
+      install_bytes: 90_000_000,
+      flags: ["--jinja", "--device", "none", "-ngl", "0"],
+      message:
+        "This llama.cpp build runs on the CPU only, so the language model stays there; install llama.cpp again to bring the GPU build.",
+      outdated: true,
+    });
+    mockApi({
+      "GET /api/engines": () => [current],
+      "GET /api/jobs": [],
+      "POST /api/engines/llamacpp/install": () => {
+        current = engine({ ...current, status: "installing", install_job_id: "job1", outdated: false });
+        return current;
+      },
+    });
+    render(<Harness />);
+    const card = await screen.findByTestId("engine-llamacpp");
+    expect(screen.getByTestId("engine-message")).toHaveTextContent("install llama.cpp again");
+    await userEvent.click(screen.getByTestId("engine-reinstall"));
+    // A prebuilt download from GitHub, not ComfyUI's Python install.
+    expect(screen.getByTestId("engine-confirm")).toHaveTextContent("from GitHub: prebuilt programs");
+    expect(screen.getByTestId("engine-confirm")).not.toHaveTextContent("ComfyUI");
+    await userEvent.click(screen.getByTestId("engine-install-confirm"));
+    await waitFor(() =>
+      expect(card.querySelector('[data-testid="engine-status"]')).toHaveAttribute("data-status", "installing"),
+    );
+    expect(screen.queryByTestId("engine-reinstall")).not.toBeInTheDocument();
   });
 
   it("starts, shows Dynamic VRAM and the loaded model, and frees memory", async () => {

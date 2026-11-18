@@ -20,6 +20,7 @@ TierChoice = Literal[
 ]  # fmt: skip
 #: First-run setup (M3.5): the wizard is open until it is skipped or done.
 SetupState = Literal["pending", "skipped", "done"]
+PlacementChoice = Literal["auto", "cpu", "gpu"]
 
 
 class AppSettings(BaseModel):
@@ -42,6 +43,9 @@ class AppSettings(BaseModel):
     llm_prompt_help: ModelChoice = ""
     llm_captions: ModelChoice = ""
     llm_director: ModelChoice = ""
+    #: Where a language model on this computer runs (M6.7): "auto" follows
+    #: the tier (the CPU on small GPUs, so pictures keep the GPU).
+    llm_placement: PlacementChoice = "auto"
     #: Describe new images outside projects with the captions model (M2.6).
     describe_library: bool = False
     #: The hardware tier local models are chosen for (M3.1): "auto" uses the
@@ -66,6 +70,7 @@ class AppSettingsPatch(BaseModel):
     llm_prompt_help: ModelChoice | None = None
     llm_captions: ModelChoice | None = None
     llm_director: ModelChoice | None = None
+    llm_placement: PlacementChoice | None = None
     describe_library: bool | None = None
     hardware_tier: TierChoice | None = None
     setup: SetupState | None = None

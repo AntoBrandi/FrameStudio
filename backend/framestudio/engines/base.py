@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
@@ -97,23 +98,59 @@ class Engine(Protocol):
 class GpuLane:
     """Who holds the GPU. Engines keep their models loaded between jobs; when
     a different consumer (another engine, VoiceStudio, a local LLM) claims the
-    lane, the holder is asked to release its memory first."""
+    lane, the holder is asked to release its memory first.
+
+    Work in progress holds the lane (:meth:`use`): a picture being made, a
+    language model's reply. Another consumer's claim waits until that work
+    ends, so turns are taken between jobs and replies, never in the middle of
+    one (the Director on the GPU and an image job alternate cleanly)."""
 
     def __init__(self) -> None:
         self.holder: str | None = None
         self._release: dict[str, Callable[[], Awaitable[None]]] = {}
-        self._lock = asyncio.Lock()
+        self._busy: dict[str, int] = {}
+        self._changed = asyncio.Condition()
 
     def register(self, consumer: str, release: Callable[[], Awaitable[None]]) -> None:
         self._release[consumer] = release
 
+    def busy(self, consumer: str | None = None) -> bool:
+        """Someone (or ``consumer``) is working on the GPU right now."""
+        if consumer is not None:
+            return self._busy.get(consumer, 0) > 0
+        return any(self._busy.values())
+
+    def _others_busy(self, consumer: str) -> bool:
+        return any(count for name, count in self._busy.items() if name != consumer)
+
+    async def _take(self, consumer: str) -> None:
+        """Under the lock, once no one else is working: the holder releases."""
+        await self._changed.wait_for(lambda: not self._others_busy(consumer))
+        if self.holder is not None and self.holder != consumer:
+            release = self._release.get(self.holder)
+            if release is not None:
+                try:
+                    await release()
+                except Exception:
+                    log.warning("%s could not release the GPU", self.holder, exc_info=True)
+        self.holder = consumer
+
     async def claim(self, consumer: str) -> None:
-        async with self._lock:
-            if self.holder is not None and self.holder != consumer:
-                release = self._release.get(self.holder)
-                if release is not None:
-                    try:
-                        await release()
-                    except Exception:
-                        log.warning("%s could not release the GPU", self.holder, exc_info=True)
-            self.holder = consumer
+        """Hold the GPU: wait for other work on it to end, then the holder
+        releases its memory (the same consumer keeps its model loaded)."""
+        async with self._changed:
+            await self._take(consumer)
+
+    @asynccontextmanager
+    async def use(self, consumer: str) -> AsyncIterator[None]:
+        """Claim the GPU and keep it for the work inside the block; other
+        claims wait until it ends. The model stays loaded afterwards."""
+        async with self._changed:
+            await self._take(consumer)
+            self._busy[consumer] = self._busy.get(consumer, 0) + 1
+        try:
+            yield
+        finally:
+            async with self._changed:
+                self._busy[consumer] -= 1
+                self._changed.notify_all()

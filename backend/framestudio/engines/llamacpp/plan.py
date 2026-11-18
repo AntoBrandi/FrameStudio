@@ -4,12 +4,18 @@ llama.cpp publishes prebuilt binaries for every commit; one is pinned here
 (``b12360``, the commit tagged v1.0.0) with each archive's size and SHA-256
 (GitHub's asset digest), so an install fetches exactly what was tested.
 
-Where the model runs follows the plan: on small tiers (CPU-only machines and
-GPUs of 8 GB or less, 8 GB Macs) on the CPU, so the GPU stays free for image
-and video models; on larger tiers on the GPU (Vulkan on Linux and Windows,
-which drives NVIDIA, AMD and Intel cards alike; Metal on Apple Silicon). The
-build follows the placement: the CPU build for the CPU, the Vulkan or macOS
-build for the GPU.
+The build follows the machine: with a GPU the Vulkan build on Linux and
+Windows (it drives NVIDIA, AMD and Intel cards alike) or the macOS build
+(Metal); without one the CPU build. A GPU build also runs on the CPU
+(``--device none``), so where the model runs is a setting (``llm_placement``,
+Settings › Language models) that never needs another download:
+
+- Automatic follows the plan: on small tiers (CPU-only machines, GPUs of 8 GB
+  or less, 8 GB Macs) the CPU, so the GPU stays free for image and video
+  models; on larger tiers the GPU.
+- CPU or GPU by hand. On the GPU, llama.cpp's ``--fit`` puts as many layers
+  there as fit in free memory (a margin kept) and the rest on the CPU, so a
+  model larger than the card still runs, partly offloaded.
 """
 
 from __future__ import annotations
@@ -26,6 +32,7 @@ RELEASE = "b12360"
 COMMIT = "2d8a32502909ca065c41c4cf5f2fb1c427c047fc"
 Backend = Literal["cpu", "vulkan", "metal"]
 Placement = Literal["cpu", "gpu"]
+PlacementChoice = Literal["auto", "cpu", "gpu"]
 BACKEND_NAMES = {"cpu": "CPU", "vulkan": "Vulkan", "metal": "Metal"}
 #: Tiers where the language model stays on the CPU (the GPU is for pictures).
 CPU_TIERS = frozenset({"cpu", "6gb", "8gb", "apple-8gb"})
@@ -81,11 +88,21 @@ def _arch(profile: HardwareProfile) -> str:
     return arch
 
 
-def placement(profile: HardwareProfile) -> Placement:
+def has_gpu(profile: HardwareProfile) -> bool:
+    return profile.gpu is not None and profile.accelerator != "cpu"
+
+
+def automatic(profile: HardwareProfile) -> Placement:
     """CPU on small tiers (the GPU stays free); the GPU where there is room."""
-    if profile.gpu is None or profile.accelerator == "cpu" or profile.tier in CPU_TIERS:
+    return "gpu" if has_gpu(profile) and profile.tier not in CPU_TIERS else "cpu"
+
+
+def placement(profile: HardwareProfile, choice: PlacementChoice = "auto") -> Placement:
+    """Where the model runs: the setting, or :func:`automatic`; always the
+    CPU without a GPU."""
+    if not has_gpu(profile):
         return "cpu"
-    return "gpu"
+    return automatic(profile) if choice == "auto" else choice
 
 
 @dataclass(frozen=True)
@@ -109,13 +126,13 @@ class InstallPlan:
         )
 
 
-def install_plan(profile: HardwareProfile) -> InstallPlan:
-    where = placement(profile)
+def install_plan(profile: HardwareProfile, choice: PlacementChoice = "auto") -> InstallPlan:
+    where = placement(profile, choice)
     arch = _arch(profile)
     if profile.os == "macos":
         backend: Backend = "metal"
     else:
-        backend = "vulkan" if where == "gpu" else "cpu"
+        backend = "vulkan" if has_gpu(profile) else "cpu"
     build = next(
         (b for b in BUILDS if (b.os, b.arch, b.backend) == (profile.os, arch, backend)), None
     )
@@ -123,7 +140,13 @@ def install_plan(profile: HardwareProfile) -> InstallPlan:
         build = next(
             (b for b in BUILDS if (b.os, b.arch, b.backend) == (profile.os, arch, "cpu")), None
         )
-        where = "cpu"
+        if build is not None:
+            return InstallPlan(
+                build,
+                "cpu",
+                f"llama.cpp publishes no GPU build for {profile.os} on {arch}; the language "
+                "model runs on the CPU.",
+            )
     if build is None:
         return InstallPlan(
             None,
@@ -131,16 +154,26 @@ def install_plan(profile: HardwareProfile) -> InstallPlan:
             f"llama.cpp publishes no build for {profile.os} on {arch}; the Director can use "
             "a hosted model instead.",
         )
-    if where == "cpu" and profile.gpu is not None and profile.accelerator != "cpu":
-        note = (
-            "The language model runs on the CPU here, so the GPU stays free for pictures and "
-            "clips; replies are slower than on a hosted model."
+    return InstallPlan(build, where, placement_note(profile, choice))
+
+
+def placement_note(profile: HardwareProfile, choice: PlacementChoice) -> str | None:
+    """What the person should know about where the model runs."""
+    where = placement(profile, choice)
+    if not has_gpu(profile):
+        return "Runs on the CPU; replies are slower than on a hosted model."
+    if where == "cpu":
+        why = "here" if choice == "auto" else "as chosen"
+        return (
+            f"The language model runs on the CPU {why}, so the GPU stays free for pictures "
+            "and clips; replies are slower than on the GPU or a hosted model."
         )
-    elif where == "cpu":
-        note = "Runs on the CPU; replies are slower than on a hosted model."
-    else:
-        note = None
-    return InstallPlan(build, where, note)
+    if automatic(profile) == "cpu":  # the GPU, chosen on a small tier
+        return (
+            "The language model runs on the GPU as chosen: it gives the GPU back while "
+            "pictures and clips are made and loads again for the Director's next reply."
+        )
+    return None
 
 
 @dataclass(frozen=True)
@@ -181,7 +214,9 @@ def server_args(
 ) -> list[str]:
     """llama-server's command line: 127.0.0.1 only, one model with its vision
     projector, the model's own chat template (``--jinja``: tool calls), one
-    conversation at a time, every layer on the GPU or none."""
+    conversation at a time. On the GPU ``--fit`` places as many layers as fit
+    in free memory (the context size is set, so it is never shrunk); on the
+    CPU no device is used at all, even in a GPU build."""
     args = [
         "--host", "127.0.0.1",
         "--port", str(port),
@@ -190,9 +225,9 @@ def server_args(
         "--jinja",
         "-c", str(CONTEXT),
         "-np", "1",
-        "-ngl", "99" if where == "gpu" else "0",
-        "--no-webui",
+        "--no-ui",
     ]  # fmt: skip
+    args += ["--fit", "on"] if where == "gpu" else ["--device", "none", "-ngl", "0"]
     if mmproj is not None:
         args += ["--mmproj", str(mmproj)]
         if where == "cpu":

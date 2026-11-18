@@ -1,6 +1,8 @@
 """M6.7: the offline Director. llama.cpp's build and placement per machine,
 its installer (pinned checksum, safe tar with library links), the engine on
-its stand-in (one model at a time, reuse, the GPU lane only on GPU tiers),
+its stand-in (one model at a time, reuse, the GPU lane only on the GPU, the
+model where the ``llm_placement`` setting puts it, a reinstall for the GPU
+build, turns with picture jobs taken between them),
 the language-model adapter (chat format, streamed tool calls), the tool-call
 check (at least 90% valid calls over 50 scripted turns) that decides which
 models are offered, and the Director running on a local model."""
@@ -22,6 +24,7 @@ import pytest
 from framestudio.app import create_app
 from framestudio.config import Config
 from framestudio.director import toolcalls
+from framestudio.engines.base import GpuLane
 from framestudio.engines.llamacpp.engine import LlamaEngine, installed_llms
 from framestudio.engines.llamacpp.install import install_llamacpp, safe_untar
 from framestudio.engines.llamacpp.plan import Build, InstallPlan, install_plan, server_args
@@ -32,10 +35,11 @@ from framestudio.llm.fake import FakeLLM, Turn
 from framestudio.llm.local_api import LocalLLM, chat_messages
 from framestudio.providers.base import ProviderError
 from framestudio.services import Services
+from framestudio.settings import AppSettingsPatch
 from framestudio.tools import registry
 
 from .comfy_fixtures import mark_installed
-from .conftest import TOKEN
+from .conftest import AUTH, BASE_URL, TOKEN
 
 PROFILES = simulated_profiles()
 MODEL = "qwen3-vl-4b"
@@ -56,8 +60,9 @@ def _ctx(services: Services) -> JobContext:
     ("profile", "placement", "backend"),
     [
         ("cpu-only", "cpu", "cpu"),
-        ("laptop-rtx3060-6gb", "cpu", "cpu"),  # the GPU stays free for pictures
-        ("desktop-rtx4060-8gb", "cpu", "cpu"),
+        # The GPU stays free for pictures, but the GPU build is there to choose it.
+        ("laptop-rtx3060-6gb", "cpu", "vulkan"),
+        ("desktop-rtx4060-8gb", "cpu", "vulkan"),
         ("rtx3060-12gb", "gpu", "vulkan"),
         ("rtx4090-24gb", "gpu", "vulkan"),
         ("rx7900xtx-rocm-24gb", "gpu", "vulkan"),
@@ -76,16 +81,46 @@ def test_each_machine_gets_a_build_and_a_place(
         assert plan.note and "no build" in plan.note
 
 
+@pytest.mark.parametrize(
+    ("profile", "choice", "placement", "note"),
+    [
+        ("laptop-rtx3060-6gb", "auto", "cpu", "on the CPU here"),
+        ("laptop-rtx3060-6gb", "gpu", "gpu", "gives the GPU back"),
+        ("laptop-rtx3060-6gb", "cpu", "cpu", "on the CPU as chosen"),
+        ("rtx4090-24gb", "auto", "gpu", None),
+        ("rtx4090-24gb", "gpu", "gpu", None),
+        ("rtx4090-24gb", "cpu", "cpu", "on the CPU as chosen"),
+        ("m1-8gb", "gpu", "gpu", "gives the GPU back"),
+        ("cpu-only", "gpu", "cpu", "Runs on the CPU"),  # nothing else to choose
+    ],
+)
+def test_where_it_runs_is_a_setting(
+    profile: str, choice: str, placement: str, note: str | None
+) -> None:
+    plan = install_plan(PROFILES[profile], choice)  # type: ignore[arg-type]
+    assert plan.placement == placement
+    assert (plan.note is None) if note is None else (note in (plan.note or ""))
+    # Linux on arm64 has no GPU build: the CPU build, and the CPU whatever is chosen.
+    arm = PROFILES["rtx4090-24gb"].model_copy(update={"os": "linux", "arch": "arm64"})
+    plan = install_plan(arm, "gpu")
+    assert plan.build is not None and plan.build.backend == "cpu" and plan.placement == "cpu"
+    assert plan.note and "no GPU build" in plan.note
+
+
 def test_server_arguments() -> None:
     model, mmproj = Path("/m/llm/q.gguf"), Path("/m/llm/mmproj.gguf")
     cpu = server_args(PROFILES["laptop-rtx3060-6gb"], "cpu", port=9, model=model, mmproj=mmproj,
                       alias=MODEL)  # fmt: skip
     assert cpu[:4] == ["--host", "127.0.0.1", "--port", "9"]
-    assert "--jinja" in cpu and cpu[cpu.index("-ngl") + 1] == "0"
+    assert "--jinja" in cpu and "--no-ui" in cpu and cpu[cpu.index("-ngl") + 1] == "0"
+    # No device at all on the CPU, even in a GPU build.
+    assert cpu[cpu.index("--device") + 1] == "none" and "--fit" not in cpu
     assert "--no-mmproj-offload" in cpu and "-t" in cpu
     gpu = server_args(PROFILES["rtx4090-24gb"], "gpu", port=9, model=model, mmproj=None,
                       alias=MODEL)  # fmt: skip
-    assert gpu[gpu.index("-ngl") + 1] == "99" and "--mmproj" not in gpu and "-t" not in gpu
+    # On the GPU, --fit places the layers that fit (so no -ngl, which it would honour).
+    assert gpu[gpu.index("--fit") + 1] == "on" and "-ngl" not in gpu and "--device" not in gpu
+    assert "--mmproj" not in gpu and "-t" not in gpu
 
 
 # ---------------------------------------------------------------- the installer
@@ -193,12 +228,12 @@ def services(tmp_path: Path) -> Iterator[Services]:
     app.state.services.db.dispose()
 
 
-def _install(services: Services, *variants: tuple[str, str]) -> LlamaEngine:
+def _install(services: Services, *variants: tuple[str, str], backend: str = "cpu") -> LlamaEngine:
     engine = services.engines["llamacpp"]
     assert isinstance(engine, LlamaEngine)
     engine.paths.root.mkdir(parents=True, exist_ok=True)
     engine.paths.manifest.write_text(
-        json.dumps({"engine": "llamacpp", "fake": True, "backend": "cpu", "placement": "cpu",
+        json.dumps({"engine": "llamacpp", "fake": True, "backend": backend,
                     "installed_at": time.time(), "bytes": 0}),
         encoding="utf-8",
     )  # fmt: skip
@@ -248,15 +283,101 @@ async def test_on_a_large_gpu_it_takes_the_lane_and_gives_it_back(tmp_path: Path
     config = Config(data_dir=tmp_path / "data", token=TOKEN, ui_dist=tmp_path / "ui",
                     fake_hw="rtx4090-24gb", fake_providers=True)  # fmt: skip
     services = create_app(config).state.services
-    engine = _install(services)
+    engine = _install(services, backend="vulkan")
     try:
-        await engine.ensure(installed_llms(services)[0])
-        assert services.gpu.holder == "llamacpp" and "99" in engine.state().flags
+        async with engine.serving(installed_llms(services)[0]):
+            assert services.gpu.holder == "llamacpp" and "--fit" in engine.state().flags
         await services.gpu.claim("comfyui")  # an image job takes the GPU
         assert not engine.running
     finally:
         await engine.stop()
         services.db.dispose()
+
+
+@pytest.mark.anyio
+async def test_the_model_runs_where_the_setting_puts_it(services: Services) -> None:
+    engine = _install(services, backend="vulkan")  # the 6 GB laptop's GPU build
+    choice = installed_llms(services)[0]
+    try:
+        assert engine.where == "cpu"  # Automatic on a small tier
+        async with engine.serving(choice):
+            pass
+        assert services.gpu.holder is None and "--device" in engine.state().flags
+        services.settings.update(AppSettingsPatch(llm_placement="gpu"))
+        async with engine.serving(choice):  # restarted on the GPU, holding the lane
+            assert services.gpu.busy("llamacpp")
+        state = engine.state()
+        assert state.loads == 2 and "--fit" in state.flags and services.gpu.holder == "llamacpp"
+        services.settings.update(AppSettingsPatch(llm_placement="cpu"))
+        async with engine.serving(choice):  # back on the CPU: restarted, the lane left alone
+            assert not services.gpu.busy()
+        assert engine.state().loads == 3 and "--device" in engine.state().flags
+        await services.gpu.claim("comfyui")
+        assert engine.running  # nothing to free on the CPU
+    finally:
+        await engine.stop()
+
+
+@pytest.mark.anyio
+async def test_a_cpu_build_stays_on_the_cpu_until_installed_again(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from framestudio.llm.local_check import local_models
+
+    config = Config(data_dir=tmp_path / "data", token=TOKEN, ui_dist=tmp_path / "ui",
+                    fake_hw="laptop-rtx3060-6gb", fake_providers=True)  # fmt: skip
+    app = create_app(config)
+    services = app.state.services
+    engine = _install(services, backend="cpu")  # installed before GPU builds came
+    try:
+        assert not engine.outdated  # Automatic keeps it on the CPU anyway
+        services.settings.update(AppSettingsPatch(llm_placement="gpu"))
+        out = local_models(services)
+        assert engine.outdated and out.outdated and out.placement == "cpu"
+        assert "install llama.cpp again" in (engine.state().message or "")
+        with TestClient(app, base_url=BASE_URL, headers=AUTH) as client:
+            listed = client.get("/api/engines").json()
+            assert next(e for e in listed if e["id"] == "llamacpp")["outdated"] is True
+            assert client.post("/api/engines/llamacpp/install").status_code == 202
+            for _ in range(100):
+                if engine.installed and not engine.outdated:
+                    break
+                await asyncio.sleep(0.05)
+        assert engine.manifest()["backend"] == "vulkan"  # type: ignore[index]
+        assert engine.where == "gpu" and local_models(services).placement == "gpu"
+    finally:
+        await engine.stop()
+        services.db.dispose()
+
+
+@pytest.mark.anyio
+async def test_gpu_turns_are_taken_between_jobs_and_replies() -> None:
+    lane = GpuLane()
+    released: list[str] = []
+    for name in ("llamacpp", "comfyui"):
+        lane.register(name, lambda name=name: _note(released, name))  # type: ignore[misc]
+    async with lane.use("comfyui"):  # a picture is being made
+        reply = asyncio.create_task(_hold(lane, "llamacpp"))
+        await asyncio.sleep(0.05)
+        assert not reply.done() and released == []  # the reply waits for it
+        await lane.claim("comfyui")  # the same consumer never waits for itself
+    await reply
+    assert released == ["comfyui"] and lane.holder == "llamacpp"
+    async with lane.use("llamacpp"):  # a reply is being written
+        job = asyncio.create_task(lane.claim("comfyui"))
+        await asyncio.sleep(0.05)
+        assert not job.done() and released == ["comfyui"]  # the job waits for the reply
+    await job
+    assert released == ["comfyui", "llamacpp"] and not lane.busy()
+
+
+async def _note(released: list[str], name: str) -> None:
+    released.append(name)
+
+
+async def _hold(lane: GpuLane, consumer: str) -> None:
+    async with lane.use(consumer):
+        await asyncio.sleep(0)
 
 
 def test_the_chat_format() -> None:
@@ -356,6 +477,8 @@ async def test_only_models_that_pass_are_offered(
     assert result == {"model": f"local/{MODEL}", "valid": 1.0, "passed": True}
     out = local_models(services)
     assert out.models[0].offered and out.placement == "cpu"
+    assert (out.choice, out.automatic, out.has_gpu) == ("auto", "cpu", True)
+    assert out.models[0].gpu_fit is not None and out.models[0].gpu_fit.rating == "fits"
     # Automatic picks it when nothing hosted is connected.
     assert services.llm_registry.effective("director") == f"local/{MODEL}"
     models = await services.llm_registry.models()

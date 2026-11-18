@@ -203,8 +203,8 @@ class ComfyProvider:
         start = self.engine.stage_input(request.start_frame, f"fs-{ctx.job_id}-start")
         try:
             job = self.build(spec, variant_id, request, prefix, start)
-            await self._services.gpu.claim(self.id)
-            result = await self.engine.run(job, ctx)
+            async with self._services.gpu.use(self.id):
+                result = await self.engine.run(job, ctx)
         except OutOfMemory as exc:
             raise ProviderError(
                 "unavailable",
